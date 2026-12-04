@@ -1,0 +1,597 @@
+import {
+  createApi,
+  fetchBaseQuery,
+  type BaseQueryFn,
+  type FetchArgs,
+  type FetchBaseQueryError,
+} from "@reduxjs/toolkit/query/react";
+
+import { clearAuth } from "@/slice/auth.slice";
+import type {
+  AdminNotification,
+  AdminAttendanceFilters,
+  AssignedTask,
+  AssignedTaskFilters,
+  AssignedTaskInput,
+  AttendanceReport,
+  AttendanceReportFilterOptions,
+  AttendanceReportFilters,
+  Attendance,
+  ChangePasswordInput,
+  CreatedEmployee,
+  DailyTask,
+  DailyTaskInput,
+  Employee,
+  EmployeeFilters,
+  EmployeeCreationResponse,
+  EmployeeMessage,
+  EmployeeMessageInput,
+  IssuedCredential,
+  LeaveRequest,
+  LeaveRequestFilters,
+  LeaveRequestInput,
+  NotificationFilters,
+  PaginatedResponse,
+  ResourceResponse,
+  WorkSchedule,
+  WorkSchedulePlan,
+  WorkSchedulePlanFilters,
+  WorkSchedulePlanInput,
+  WorkScheduleInput,
+  WorkSite,
+  WorkSiteFilters,
+  WorkSiteInput,
+} from "@/types/admin";
+
+const rawBaseQuery = fetchBaseQuery({
+  baseUrl: "/api/backend/",
+  credentials: "include",
+  timeout: 8_000,
+  prepareHeaders(headers) {
+    headers.set("Accept", "application/json");
+    return headers;
+  },
+});
+
+const baseQueryWithSession: BaseQueryFn<
+  string | FetchArgs,
+  unknown,
+  FetchBaseQueryError
+> = async (args, api, extraOptions) => {
+  const method =
+    typeof args === "string" ? "GET" : (args.method ?? "GET").toUpperCase();
+  const isReadRequest = method === "GET" || method === "HEAD";
+  const maxAttempts = isReadRequest ? 3 : 1;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const result = await rawBaseQuery(args, api, extraOptions);
+
+    if (result.error?.status === 401) {
+      api.dispatch(clearAuth());
+      return result;
+    }
+
+    const status = result.error?.status;
+    const shouldRetry =
+      isReadRequest &&
+      (status === "FETCH_ERROR" ||
+        status === "TIMEOUT_ERROR" ||
+        status === 502 ||
+        status === 503 ||
+        status === 504);
+
+    if (!shouldRetry || attempt === maxAttempts - 1) {
+      return result;
+    }
+
+    await new Promise((resolve) =>
+      setTimeout(resolve, 200 * (attempt + 1) + Math.random() * 150),
+    );
+  }
+
+  return { error: { status: "FETCH_ERROR", error: "Request failed." } };
+};
+
+const pageParams = (page: number) => ({ page });
+
+export const adminApi = createApi({
+  reducerPath: "adminApi",
+  baseQuery: baseQueryWithSession,
+  tagTypes: [
+    "Employee",
+    "WorkSite",
+    "WorkSchedule",
+    "Attendance",
+    "Notification",
+    "LeaveRequest",
+    "DailyTask",
+    "AssignedTask",
+    "EmployeeMessage",
+    "Report",
+  ],
+  endpoints: (builder) => ({
+    getEmployees: builder.query<PaginatedResponse<Employee>, number | EmployeeFilters>({
+      query: (argument) => {
+        const { page, ...filters } = typeof argument === "number" ? { page: argument } : argument;
+        return {
+        url: "v1/admin/users",
+        params: { page, ...filters },
+      };
+      },
+      providesTags: (result) =>
+        result
+          ? [
+              ...result.data.map(({ uuid }) => ({
+                type: "Employee" as const,
+                id: uuid,
+              })),
+              { type: "Employee", id: "LIST" },
+            ]
+          : [{ type: "Employee", id: "LIST" }],
+    }),
+    getEmployee: builder.query<Employee, string>({
+      query: (uuid) => `v1/admin/users/${encodeURIComponent(uuid)}`,
+      transformResponse: (response: ResourceResponse<Employee>) =>
+        response.data,
+      providesTags: (_result, _error, uuid) => [{ type: "Employee", id: uuid }],
+    }),
+    createEmployee: builder.mutation<CreatedEmployee, FormData>({
+      query: (body) => ({
+        url: "v1/admin/users",
+        method: "POST",
+        body,
+      }),
+      transformResponse: (response: EmployeeCreationResponse) => ({
+        employee: response.data,
+        badgeQrPayload: response.badge_qr_payload,
+      }),
+      invalidatesTags: [{ type: "Employee", id: "LIST" }],
+    }),
+    changePassword: builder.mutation<{ message: string }, ChangePasswordInput>({
+      query: (body) => ({
+        url: "v1/account/password",
+        method: "PATCH",
+        body,
+      }),
+    }),
+    updateEmployee: builder.mutation<
+      Employee,
+      { uuid: string; changes: FormData }
+    >({
+      query: ({ uuid, changes }) => ({
+        url: `v1/admin/users/${encodeURIComponent(uuid)}`,
+        method: "PATCH",
+        body: changes,
+      }),
+      transformResponse: (response: ResourceResponse<Employee>) =>
+        response.data,
+      invalidatesTags: (_result, _error, { uuid }) => [
+        { type: "Employee", id: uuid },
+        { type: "Employee", id: "LIST" },
+      ],
+    }),
+    deactivateEmployee: builder.mutation<
+      { message: string },
+      string
+    >({
+      query: (uuid) => ({
+        url: `v1/admin/users/${encodeURIComponent(uuid)}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_result, _error, uuid) => [
+        { type: "Employee", id: uuid },
+        { type: "Employee", id: "LIST" },
+        { type: "WorkSchedule", id: "LIST" },
+      ],
+    }),
+    activateEmployee: builder.mutation<Employee, string>({
+      query: (uuid) => ({
+        url: `v1/admin/users/${encodeURIComponent(uuid)}/activate`,
+        method: "PATCH",
+      }),
+      transformResponse: (response: ResourceResponse<Employee>) =>
+        response.data,
+      invalidatesTags: (_result, _error, uuid) => [
+        { type: "Employee", id: uuid },
+        { type: "Employee", id: "LIST" },
+      ],
+    }),
+    issueEmployeeBadge: builder.mutation<IssuedCredential, string>({
+      query: (uuid) => ({
+        url: `v1/admin/users/${encodeURIComponent(uuid)}/attendance-badge`,
+        method: "POST",
+      }),
+      invalidatesTags: (_result, _error, uuid) => [
+        { type: "Employee", id: uuid },
+      ],
+    }),
+    revokeEmployeeBadge: builder.mutation<{ message: string }, string>({
+      query: (uuid) => ({
+        url: `v1/admin/users/${encodeURIComponent(uuid)}/attendance-badge`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_result, _error, uuid) => [
+        { type: "Employee", id: uuid },
+      ],
+    }),
+    getWorkSites: builder.query<PaginatedResponse<WorkSite>, number | WorkSiteFilters>({
+      query: (argument) => {
+        const { page, ...filters } = typeof argument === "number" ? { page: argument } : argument;
+        return {
+        url: "v1/admin/work-sites",
+        params: { page, ...filters },
+      };
+      },
+      providesTags: (result) =>
+        result
+          ? [
+              ...result.data.map(({ uuid }) => ({
+                type: "WorkSite" as const,
+                id: uuid,
+              })),
+              { type: "WorkSite", id: "LIST" },
+            ]
+          : [{ type: "WorkSite", id: "LIST" }],
+    }),
+    createWorkSite: builder.mutation<WorkSite, WorkSiteInput>({
+      query: (body) => ({
+        url: "v1/admin/work-sites",
+        method: "POST",
+        body,
+      }),
+      transformResponse: (response: ResourceResponse<WorkSite>) =>
+        response.data,
+      invalidatesTags: [{ type: "WorkSite", id: "LIST" }],
+    }),
+    updateWorkSite: builder.mutation<
+      WorkSite,
+      { uuid: string; changes: Partial<WorkSiteInput> }
+    >({
+      query: ({ uuid, changes }) => ({
+        url: `v1/admin/work-sites/${encodeURIComponent(uuid)}`,
+        method: "PATCH",
+        body: changes,
+      }),
+      transformResponse: (response: ResourceResponse<WorkSite>) =>
+        response.data,
+      invalidatesTags: (_result, _error, { uuid }) => [
+        { type: "WorkSite", id: uuid },
+        { type: "WorkSite", id: "LIST" },
+        { type: "WorkSchedule", id: "LIST" },
+      ],
+    }),
+    deleteWorkSite: builder.mutation<void, string>({
+      query: (uuid) => ({
+        url: `v1/admin/work-sites/${encodeURIComponent(uuid)}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_result, _error, uuid) => [
+        { type: "WorkSite", id: uuid },
+        { type: "WorkSite", id: "LIST" },
+      ],
+    }),
+    issueSiteKiosk: builder.mutation<IssuedCredential, string>({
+      query: (uuid) => ({
+        url: `v1/admin/work-sites/${encodeURIComponent(uuid)}/attendance-kiosk`,
+        method: "POST",
+      }),
+      invalidatesTags: (_result, _error, uuid) => [
+        { type: "WorkSite", id: uuid },
+      ],
+    }),
+    revokeSiteKiosk: builder.mutation<{ message: string }, string>({
+      query: (uuid) => ({
+        url: `v1/admin/work-sites/${encodeURIComponent(uuid)}/attendance-kiosk`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_result, _error, uuid) => [
+        { type: "WorkSite", id: uuid },
+      ],
+    }),
+    getWorkSchedules: builder.query<PaginatedResponse<WorkSchedule>, number>({
+      query: (page) => ({
+        url: "v1/admin/work-schedules",
+        params: pageParams(page),
+      }),
+      providesTags: (result) =>
+        result
+          ? [
+              ...result.data.map(({ uuid }) => ({
+                type: "WorkSchedule" as const,
+                id: uuid,
+              })),
+              { type: "WorkSchedule", id: "LIST" },
+            ]
+          : [{ type: "WorkSchedule", id: "LIST" }],
+    }),
+    getWorkSchedulePlans: builder.query<PaginatedResponse<WorkSchedulePlan>, WorkSchedulePlanFilters>({
+      query: ({ page, ...filters }) => ({ url: "v1/admin/work-schedule-plans", params: { page, ...filters } }),
+      providesTags: [{ type: "WorkSchedule", id: "LIST" }],
+    }),
+    updateWorkSchedulePlan: builder.mutation<
+      { message: string },
+      { uuid: string; changes: WorkSchedulePlanInput }
+    >({
+      query: ({ uuid, changes }) => ({
+        url: `v1/admin/users/${encodeURIComponent(uuid)}/work-schedule-plan`,
+        method: "PUT",
+        body: changes,
+      }),
+      invalidatesTags: [{ type: "WorkSchedule", id: "LIST" }, { type: "WorkSchedule", id: "MINE" }],
+    }),
+    getMyWorkSchedules: builder.query<ResourceResponse<WorkSchedule[]>, void>({
+      query: () => "v1/work-schedules/mine",
+      providesTags: [{ type: "WorkSchedule", id: "MINE" }],
+    }),
+    createWorkSchedule: builder.mutation<WorkSchedule, WorkScheduleInput>({
+      query: (body) => ({
+        url: "v1/admin/work-schedules",
+        method: "POST",
+        body,
+      }),
+      transformResponse: (response: ResourceResponse<WorkSchedule>) =>
+        response.data,
+      invalidatesTags: [{ type: "WorkSchedule", id: "LIST" }],
+    }),
+    updateWorkSchedule: builder.mutation<
+      WorkSchedule,
+      { uuid: string; changes: Partial<WorkScheduleInput> }
+    >({
+      query: ({ uuid, changes }) => ({
+        url: `v1/admin/work-schedules/${encodeURIComponent(uuid)}`,
+        method: "PATCH",
+        body: changes,
+      }),
+      transformResponse: (response: ResourceResponse<WorkSchedule>) =>
+        response.data,
+      invalidatesTags: (_result, _error, { uuid }) => [
+        { type: "WorkSchedule", id: uuid },
+        { type: "WorkSchedule", id: "LIST" },
+      ],
+    }),
+    deleteWorkSchedule: builder.mutation<void, string>({
+      query: (uuid) => ({
+        url: `v1/admin/work-schedules/${encodeURIComponent(uuid)}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_result, _error, uuid) => [
+        { type: "WorkSchedule", id: uuid },
+        { type: "WorkSchedule", id: "LIST" },
+      ],
+    }),
+    getAdminAttendances: builder.query<
+      PaginatedResponse<Attendance>,
+      AdminAttendanceFilters
+    >({
+      query: ({ page = 1, ...filters }) => ({
+        url: "v1/admin/attendances",
+        params: { page, ...filters },
+      }),
+      providesTags: [{ type: "Attendance", id: "LIST" }],
+    }),
+    getMyAttendances: builder.query<PaginatedResponse<Attendance>, number>({
+      query: (page) => ({
+        url: "v1/attendance",
+        params: pageParams(page),
+      }),
+      providesTags: [{ type: "Attendance", id: "MINE" }],
+    }),
+    getDailyTasks: builder.query<ResourceResponse<DailyTask[]>, string>({
+      query: (date) => ({
+        url: "v1/daily-tasks",
+        params: { date },
+      }),
+      providesTags: [{ type: "DailyTask", id: "LIST" }],
+    }),
+    createDailyTask: builder.mutation<DailyTask, DailyTaskInput>({
+      query: (body) => ({
+        url: "v1/daily-tasks",
+        method: "POST",
+        body,
+      }),
+      transformResponse: (response: ResourceResponse<DailyTask>) =>
+        response.data,
+      invalidatesTags: [{ type: "DailyTask", id: "LIST" }],
+    }),
+    updateDailyTask: builder.mutation<
+      DailyTask,
+      { uuid: string; completed: boolean }
+    >({
+      query: ({ uuid, completed }) => ({
+        url: `v1/daily-tasks/${encodeURIComponent(uuid)}`,
+        method: "PATCH",
+        body: { completed },
+      }),
+      transformResponse: (response: ResourceResponse<DailyTask>) =>
+        response.data,
+      invalidatesTags: [{ type: "DailyTask", id: "LIST" }],
+    }),
+    deleteDailyTask: builder.mutation<{ message: string }, string>({
+      query: (uuid) => ({
+        url: `v1/daily-tasks/${encodeURIComponent(uuid)}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: [{ type: "DailyTask", id: "LIST" }],
+    }),
+    getAdminAssignedTasks: builder.query<PaginatedResponse<AssignedTask>, AssignedTaskFilters>({
+      query: ({ page, ...filters }) => ({ url: "v1/admin/assigned-tasks", params: { page, ...filters } }),
+      providesTags: [{ type: "AssignedTask", id: "ADMIN_LIST" }],
+    }),
+    assignEmployeeTask: builder.mutation<AssignedTask, AssignedTaskInput>({
+      query: (body) => ({ url: "v1/admin/assigned-tasks", method: "POST", body }),
+      transformResponse: (response: ResourceResponse<AssignedTask>) => response.data,
+      invalidatesTags: [{ type: "AssignedTask", id: "ADMIN_LIST" }, { type: "AssignedTask", id: "MINE" }],
+    }),
+    getMyAssignedTasks: builder.query<ResourceResponse<AssignedTask[]>, void>({
+      query: () => "v1/employee/assigned-tasks",
+      providesTags: [{ type: "AssignedTask", id: "MINE" }],
+    }),
+    updateAssignedTask: builder.mutation<AssignedTask, { uuid: string; completed: boolean }>({
+      query: ({ uuid, completed }) => ({ url: `v1/employee/assigned-tasks/${encodeURIComponent(uuid)}`, method: "PATCH", body: { completed } }),
+      transformResponse: (response: ResourceResponse<AssignedTask>) => response.data,
+      invalidatesTags: [{ type: "AssignedTask", id: "MINE" }, { type: "AssignedTask", id: "ADMIN_LIST" }],
+    }),
+    sendEmployeeMessage: builder.mutation<EmployeeMessage, EmployeeMessageInput>({
+      query: (body) => ({ url: "v1/admin/employee-messages", method: "POST", body }),
+      transformResponse: (response: ResourceResponse<EmployeeMessage>) => response.data,
+      invalidatesTags: [{ type: "EmployeeMessage", id: "MINE" }],
+    }),
+    getMyEmployeeMessages: builder.query<ResourceResponse<EmployeeMessage[]>, void>({
+      query: () => "v1/employee/messages",
+      providesTags: [{ type: "EmployeeMessage", id: "MINE" }],
+    }),
+    markEmployeeMessageRead: builder.mutation<EmployeeMessage, string>({
+      query: (uuid) => ({ url: `v1/employee/messages/${encodeURIComponent(uuid)}/read`, method: "PATCH" }),
+      transformResponse: (response: ResourceResponse<EmployeeMessage>) => response.data,
+      invalidatesTags: [{ type: "EmployeeMessage", id: "MINE" }],
+    }),
+    getMyLeaveRequests: builder.query<PaginatedResponse<LeaveRequest>, number>({
+      query: (page) => ({
+        url: "v1/leave-requests",
+        params: pageParams(page),
+      }),
+      providesTags: [{ type: "LeaveRequest", id: "MINE" }],
+    }),
+    createLeaveRequest: builder.mutation<LeaveRequest, LeaveRequestInput>({
+      query: (body) => ({
+        url: "v1/leave-requests",
+        method: "POST",
+        body,
+      }),
+      transformResponse: (response: ResourceResponse<LeaveRequest>) =>
+        response.data,
+      invalidatesTags: [
+        { type: "LeaveRequest", id: "MINE" },
+        { type: "LeaveRequest", id: "LIST" },
+        { type: "Notification", id: "LIST" },
+      ],
+    }),
+    getAdminLeaveRequests: builder.query<
+      PaginatedResponse<LeaveRequest>,
+      LeaveRequestFilters
+    >({
+      query: ({ page, ...filters }) => ({
+        url: "v1/admin/leave-requests",
+        params: { page, ...filters },
+      }),
+      providesTags: [{ type: "LeaveRequest", id: "LIST" }],
+    }),
+    reviewLeaveRequest: builder.mutation<
+      LeaveRequest,
+      { uuid: string; status: Extract<LeaveRequest["status"], "approved" | "rejected">; admin_comment?: string }
+    >({
+      query: ({ uuid, ...body }) => ({
+        url: `v1/admin/leave-requests/${encodeURIComponent(uuid)}`,
+        method: "PATCH",
+        body,
+      }),
+      transformResponse: (response: ResourceResponse<LeaveRequest>) =>
+        response.data,
+      invalidatesTags: [
+        { type: "LeaveRequest", id: "LIST" },
+        { type: "LeaveRequest", id: "MINE" },
+        { type: "Notification", id: "LIST" },
+        { type: "Report", id: "LIST" },
+      ],
+    }),
+    getAttendanceReportFilters: builder.query<
+      AttendanceReportFilterOptions,
+      void
+    >({
+      query: () => "v1/admin/reports/filters",
+      transformResponse: (
+        response: ResourceResponse<AttendanceReportFilterOptions>,
+      ) => response.data,
+    }),
+    getAttendanceReport: builder.query<
+      AttendanceReport,
+      AttendanceReportFilters
+    >({
+      query: (filters) => ({
+        url: "v1/admin/reports/attendance",
+        params: filters,
+      }),
+      transformResponse: (response: ResourceResponse<AttendanceReport>) =>
+        response.data,
+      providesTags: [{ type: "Report", id: "LIST" }],
+    }),
+    getNotifications: builder.query<
+      PaginatedResponse<AdminNotification>,
+      NotificationFilters
+    >({
+      query: ({ page, ...filters }) => ({
+        url: "v1/notifications",
+        params: { page, ...filters },
+      }),
+      providesTags: (result) =>
+        result
+          ? [
+              ...result.data.map(({ id }) => ({
+                type: "Notification" as const,
+                id,
+              })),
+              { type: "Notification", id: "LIST" },
+            ]
+          : [{ type: "Notification", id: "LIST" }],
+    }),
+    markNotificationRead: builder.mutation<
+      { message: string },
+      string
+    >({
+      query: (id) => ({
+        url: `v1/notifications/${encodeURIComponent(id)}/read`,
+        method: "PATCH",
+      }),
+      invalidatesTags: (_result, _error, id) => [
+        { type: "Notification", id },
+        { type: "Notification", id: "LIST" },
+      ],
+    }),
+  }),
+});
+
+export const {
+  useGetEmployeesQuery,
+  useGetEmployeeQuery,
+  useCreateEmployeeMutation,
+  useUpdateEmployeeMutation,
+  useDeactivateEmployeeMutation,
+  useActivateEmployeeMutation,
+  useIssueEmployeeBadgeMutation,
+  useRevokeEmployeeBadgeMutation,
+  useGetWorkSitesQuery,
+  useCreateWorkSiteMutation,
+  useUpdateWorkSiteMutation,
+  useDeleteWorkSiteMutation,
+  useIssueSiteKioskMutation,
+  useRevokeSiteKioskMutation,
+  useGetWorkSchedulesQuery,
+  useGetWorkSchedulePlansQuery,
+  useUpdateWorkSchedulePlanMutation,
+  useGetMyWorkSchedulesQuery,
+  useCreateWorkScheduleMutation,
+  useUpdateWorkScheduleMutation,
+  useDeleteWorkScheduleMutation,
+  useGetAdminAttendancesQuery,
+  useGetMyAttendancesQuery,
+  useGetDailyTasksQuery,
+  useCreateDailyTaskMutation,
+  useUpdateDailyTaskMutation,
+  useDeleteDailyTaskMutation,
+  useGetAdminAssignedTasksQuery,
+  useAssignEmployeeTaskMutation,
+  useGetMyAssignedTasksQuery,
+  useUpdateAssignedTaskMutation,
+  useSendEmployeeMessageMutation,
+  useGetMyEmployeeMessagesQuery,
+  useMarkEmployeeMessageReadMutation,
+  useGetMyLeaveRequestsQuery,
+  useCreateLeaveRequestMutation,
+  useGetAdminLeaveRequestsQuery,
+  useReviewLeaveRequestMutation,
+  useGetAttendanceReportFiltersQuery,
+  useGetAttendanceReportQuery,
+  useGetNotificationsQuery,
+  useMarkNotificationReadMutation,
+  useChangePasswordMutation,
+} = adminApi;

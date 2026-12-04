@@ -1,0 +1,347 @@
+import type { AuthUser } from "@/types/auth";
+
+export type Employee = AuthUser;
+
+export interface WorkSite {
+  uuid: string;
+  name: string;
+  address: string | null;
+  latitude: number;
+  longitude: number;
+  radius_meters: number;
+  timezone: string;
+  is_active: boolean;
+  schedules_count?: number;
+}
+
+export interface AdminPersonSummary {
+  uuid: string;
+  name: string;
+  last_name?: string | null;
+  email?: string;
+  role?: "admin" | "employee";
+}
+
+export interface WorkSchedule {
+  uuid: string;
+  user_id: string;
+  work_site_id: string;
+  weekday: number;
+  start_time: string;
+  end_time: string;
+  grace_period_minutes: number;
+  is_active: boolean;
+  user?: AdminPersonSummary;
+  work_site?: Pick<WorkSite, "uuid" | "name" | "address" | "timezone">;
+}
+
+export interface WorkSchedulePlan {
+  uuid: string;
+  name: string;
+  last_name: string;
+  work_schedules: WorkSchedule[];
+}
+
+export interface WorkSchedulePlanInput {
+  work_site_id: string;
+  weekdays: number[];
+  start_time: string;
+  end_time: string;
+  grace_period_minutes: number;
+}
+
+export interface WorkSchedulePlanFilters {
+  page: number;
+  search?: string;
+  work_site_id?: string;
+  weekday?: number;
+}
+
+export interface EmployeeFilters {
+  page: number;
+  search?: string;
+  status?: "active" | "inactive";
+}
+
+export interface WorkSiteFilters {
+  page: number;
+  search?: string;
+  status?: "active" | "inactive";
+}
+
+export interface NotificationFilters {
+  page: number;
+  status?: "read" | "unread";
+  type?: string;
+}
+
+export interface Attendance {
+  uuid: string;
+  user_id: string;
+  work_site_id: string;
+  work_schedule_id: string;
+  attendance_date: string;
+  checked_in_at: string | null;
+  is_late: boolean;
+  checked_out_at: string | null;
+  check_in_location: {
+    latitude: number | null;
+    longitude: number | null;
+    distance_meters: number | null;
+  };
+  check_out_location: {
+    latitude: number | null;
+    longitude: number | null;
+    distance_meters: number | null;
+  };
+  user?: AdminPersonSummary;
+  work_site?: Pick<WorkSite, "uuid" | "name">;
+  work_schedule?: Pick<
+    WorkSchedule,
+    "uuid" | "weekday" | "start_time" | "end_time"
+  >;
+}
+
+export interface AdminNotification {
+  id: string;
+  type: string;
+  data: {
+    type?: string;
+    employee_id?: string;
+    employee_name?: string;
+    work_site?: string;
+    attendance_date?: string;
+    notified_at?: string;
+    message?: string;
+    [key: string]: unknown;
+  };
+  read_at: string | null;
+  created_at: string;
+}
+
+export type LeaveRequestType =
+  | "paid_leave"
+  | "sick_leave"
+  | "unpaid_leave"
+  | "unjustified_absence";
+
+export type LeaveRequestStatus = "pending" | "approved" | "rejected";
+
+export interface LeaveRequest {
+  uuid: string;
+  user_id: string;
+  type: LeaveRequestType;
+  start_date: string;
+  end_date: string;
+  reason: string | null;
+  status: LeaveRequestStatus;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  admin_comment: string | null;
+  user?: AdminPersonSummary;
+}
+
+export interface LeaveRequestInput {
+  type: LeaveRequestType;
+  start_date: string;
+  end_date: string;
+  reason?: string;
+}
+
+export interface DailyTask {
+  uuid: string;
+  user_id: string;
+  task_date: string;
+  title: string;
+  description: string | null;
+  completed: boolean;
+  completed_at: string | null;
+  created_at: string | null;
+}
+
+export interface DailyTaskInput {
+  task_date: string;
+  title: string;
+  description?: string;
+}
+
+export interface AssignedTask {
+  uuid: string;
+  employee_id: string;
+  assigned_by: string | null;
+  title: string;
+  description: string | null;
+  due_date: string | null;
+  completed_at: string | null;
+  created_at: string;
+  employee?: AdminPersonSummary;
+  assigner?: AdminPersonSummary;
+}
+
+export interface EmployeeMessage {
+  uuid: string;
+  employee_id: string;
+  sent_by: string | null;
+  subject: string;
+  body: string;
+  read_at: string | null;
+  created_at: string;
+  sender?: AdminPersonSummary;
+}
+
+export interface AssignedTaskInput {
+  employee_id: string;
+  title: string;
+  description?: string;
+  due_date?: string;
+}
+
+export interface EmployeeMessageInput {
+  employee_id: string;
+  subject: string;
+  body: string;
+}
+
+export interface LeaveRequestFilters {
+  page: number;
+  status?: LeaveRequestStatus;
+  type?: LeaveRequestType;
+  user_id?: string;
+  from?: string;
+  to?: string;
+  search?: string;
+}
+
+export interface AssignedTaskFilters {
+  page: number;
+  search?: string;
+  employee_id?: string;
+  status?: "in_progress" | "completed";
+}
+
+export interface AdminAttendanceFilters extends AttendanceFilters {
+  work_site_id?: string;
+}
+
+export interface AttendanceReportFilters {
+  from: string;
+  to: string;
+  user_id?: string;
+  work_site_id?: string;
+}
+
+export interface AttendanceReportEmployee {
+  employee_uuid: string;
+  employee_name: string;
+  sites: string[];
+  attendance_count: number;
+  worked_minutes: number;
+  late_arrivals: number;
+  late_minutes: number;
+  absence_alerts: number;
+  paid_leave_requests: number;
+  sick_leave_requests: number;
+  unpaid_leave_requests: number;
+  unjustified_absence_requests: number;
+}
+
+export interface AttendanceReport {
+  period: {
+    from: string;
+    to: string;
+  };
+  summary: {
+    employees_count: number;
+    attendance_count: number;
+    worked_minutes: number;
+    late_arrivals: number;
+    late_minutes: number;
+    absence_alerts: number;
+    approved_leave_requests: number;
+  };
+  employees: AttendanceReportEmployee[];
+}
+
+export interface AttendanceReportFilterOptions {
+  employees: Array<AdminPersonSummary & { is_active: boolean }>;
+  work_sites: Array<Pick<WorkSite, "uuid" | "name"> & { is_active: boolean }>;
+}
+
+export interface PaginationMeta {
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  links: {
+    first: string | null;
+    last: string | null;
+    prev: string | null;
+    next: string | null;
+  };
+  meta: PaginationMeta;
+}
+
+export interface ResourceResponse<T> {
+  data: T;
+}
+
+export interface EmployeeInput {
+  name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  address: string;
+  birth_date: string;
+  work_site_id: string;
+}
+
+export interface EmployeeCreationResponse extends ResourceResponse<Employee> {
+  message: string;
+  badge_qr_payload: string;
+}
+
+export interface CreatedEmployee {
+  employee: Employee;
+  badgeQrPayload: string;
+}
+
+export interface ChangePasswordInput {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export interface WorkSiteInput {
+  name: string;
+  address?: string | null;
+  latitude: number;
+  longitude: number;
+  radius_meters?: number;
+  timezone: string;
+  is_active?: boolean;
+}
+
+export interface WorkScheduleInput {
+  user_id: string;
+  work_site_id: string;
+  weekday: number;
+  is_active?: boolean;
+}
+
+export interface AttendanceFilters {
+  page?: number;
+  user_id?: string;
+  date?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface IssuedCredential {
+  message: string;
+  badge_qr_payload?: string;
+  kiosk_token?: string;
+}

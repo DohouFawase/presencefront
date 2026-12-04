@@ -1,0 +1,40 @@
+export type AuthUserRole = "admin" | "employee";
+
+export interface AuthUser {
+  uuid: string;
+  name: string;
+  last_name: string;
+  email: string;
+  phone?: string | null;
+  address?: string | null;
+  birth_date?: string | null;
+  photo_url?: string | null;
+  role: AuthUserRole;
+  is_active: boolean;
+  email_verified_at: string | null;
+  last_login_at: string | null;
+}
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+export interface LoginApiResponse {
+  message: string;
+  user: AuthUser;
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+}
+
+export interface AuthLoginResponse {
+  message: string;
+  user: AuthUser;
+  expires_in: number;
+}
+
+export interface AuthSession {
+  user: AuthUser;
+  expiresAt: number;
+}
