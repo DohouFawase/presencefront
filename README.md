@@ -57,7 +57,7 @@ php artisan schedule:work
 
 Le worker traite les diffusions en file d’attente et le scheduler contrôle les absences chaque minute. En production, maintenez Reverb et le worker avec votre gestionnaire de processus, et configurez le cron Laravel standard (`php artisan schedule:run` chaque minute).
 
-Les profils admin, RH et employé sont reliés au backend : informations personnelles, changement de mot de passe et préférences de notifications sont enregistrés par compte. Les préférences activent ou désactivent les alertes de pointage manquant, d’arrivée en retard et de demande de congé.
+Les profils admin, RH et employé sont reliés au backend : informations personnelles, changement de mot de passe et préférences de notifications sont enregistrés par compte. Le scheduler envoie aussi un message d’anniversaire le jour de naissance des comptes actifs, une seule fois par année.
 
 ## Borne de pointage QR
 

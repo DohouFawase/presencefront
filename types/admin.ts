@@ -304,6 +304,7 @@ export interface NotificationPreferences {
   missingAttendance: boolean;
   lateArrivals: boolean;
   leaveRequests: boolean;
+  birthdayGreetings: boolean;
 }
 
 export interface EmployeeMessageInput {

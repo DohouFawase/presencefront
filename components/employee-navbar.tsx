@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ClipboardCheck } from "lucide-react";
+import { BirthdayCelebration } from "@/components/birthday-celebration";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -15,6 +16,7 @@ export function EmployeeNavbar() {
     "/employee/dashboard": "Tableau de bord",
     "/employee/dashboard/tasks": "Ma journée",
     "/employee/dashboard/agenda": "Mon agenda",
+    "/employee/dashboard/notifications": "Notifications",
     "/employee/dashboard/attendance": "Mes pointages",
     "/employee/dashboard/leaves": "Congés et absences",
     "/employee/dashboard/profile": "Mon compte",
@@ -40,6 +42,7 @@ export function EmployeeNavbar() {
       </div>
 
       <nav aria-label="Actions employé" className="ml-auto flex items-center gap-2">
+        <BirthdayCelebration birthDate={user?.birth_date} />
         <Link
           href="/"
           aria-label="Accéder au pointage"

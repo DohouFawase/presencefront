@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
   CalendarRange,
+  Bell,
   ChevronUp,
   ClipboardCheck,
   Clock3,
@@ -48,6 +49,7 @@ const sections = [
   { href: "/employee/dashboard/tasks", label: "Ma journée", icon: ListTodo },
   { href: "/employee/dashboard/agenda", label: "Mon agenda", icon: CalendarRange },
   { href: "/employee/dashboard/messages", label: "Messages privés", icon: Mail },
+  { href: "/employee/dashboard/notifications", label: "Notifications", icon: Bell },
   { href: "/employee/dashboard/attendance", label: "Mes pointages", icon: Clock3 },
   { href: "/employee/dashboard/leaves", label: "Congés et absences", icon: CalendarDays },
   { href: "/employee/dashboard/profile", label: "Mon compte", icon: UserRound },

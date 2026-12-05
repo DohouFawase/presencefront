@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
+import { BirthdayCelebration } from "@/components/birthday-celebration";
 
 import { useAppSelector } from "@/hooks/redux";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -59,6 +60,7 @@ export function AdminNavbar() {
         aria-label={isHr ? "Actions RH" : "Actions administrateur"}
         className="ml-auto flex items-center gap-2"
       >
+        <BirthdayCelebration birthDate={user?.birth_date} />
         {!isHr && <Link
           href="/admin/dashboard/notifications"
           aria-label="Consulter les notifications"

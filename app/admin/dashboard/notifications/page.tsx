@@ -70,6 +70,8 @@ function notificationTypeLabel(notification: {
         : notification.data.status === "rejected"
           ? "Demande de congé refusée"
           : "Demande de congé mise à jour";
+    case "birthday_greeting":
+      return "Anniversaire";
     default:
       return "Autre notification";
   }
@@ -135,7 +137,7 @@ export default function NotificationsPage() {
               </label>
               <label className="grid gap-1.5 text-sm font-medium">Catégorie
                 <select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
-                  <option value="">Toutes les catégories</option><option value="employee_absence">Absence confirmée</option><option value="late_arrival">Retard de pointage</option><option value="leave_request_submitted">Demande de congé reçue</option><option value="leave_request_reviewed">Demande de congé mise à jour</option>
+                  <option value="">Toutes les catégories</option><option value="employee_absence">Absence confirmée</option><option value="late_arrival">Retard de pointage</option><option value="leave_request_submitted">Demande de congé reçue</option><option value="leave_request_reviewed">Demande de congé mise à jour</option><option value="birthday_greeting">Anniversaire</option>
                 </select>
               </label>
             </div>

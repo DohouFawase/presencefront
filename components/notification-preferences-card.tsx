@@ -14,13 +14,14 @@ const options: { id: keyof NotificationPreferences; label: string; description: 
   { id: "missingAttendance", label: "Pointages manquants", description: "Alertes lorsqu’un employé n’effectue pas son pointage." },
   { id: "lateArrivals", label: "Arrivées en retard", description: "Alertes lorsqu’un employé pointe après la marge autorisée." },
   { id: "leaveRequests", label: "Demandes de congé", description: "Notifications à la soumission ou à la décision sur une demande." },
+  { id: "birthdayGreetings", label: "Messages d’anniversaire", description: "Recevoir un message de vœux le jour de votre anniversaire." },
 ];
 
 export function NotificationPreferencesCard() {
   const { data, isLoading, error } = useGetNotificationPreferencesQuery();
   const [savePreferences, { isLoading: isSaving }] = useUpdateNotificationPreferencesMutation();
   const [draft, setDraft] = useState<NotificationPreferences | null>(null);
-  const preferences = draft ?? data?.data ?? { missingAttendance: true, lateArrivals: true, leaveRequests: true };
+  const preferences = draft ?? data?.data ?? { missingAttendance: true, lateArrivals: true, leaveRequests: true, birthdayGreetings: true };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
