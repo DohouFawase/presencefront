@@ -4,6 +4,8 @@ export const authUserSchema = z.object({
   uuid: z.string().min(1),
   name: z.string(),
   last_name: z.string(),
+  job_title: z.string().nullable().optional(),
+  hired_at: z.string().nullable().optional(),
   email: z.string().email(),
   phone: z.string().nullable().optional(),
   address: z.string().nullable().optional(),

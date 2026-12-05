@@ -10,7 +10,8 @@ export type SidebarRouteId =
   | "missions"
   | "departments"
   | "scheduleTemplates"
-  | "payroll";
+  | "payroll"
+  | "hrHistory";
 
 export interface SidebarNavigationGroup {
   id: string;

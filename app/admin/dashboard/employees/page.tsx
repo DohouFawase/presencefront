@@ -291,9 +291,7 @@ export default function EmployeesPage() {
                                 {initials}
                               </AvatarFallback>
                             </Avatar>
-                            <span className="font-medium">
-                              {employee.name} {employee.last_name}
-                            </span>
+                            <span><span className="block font-medium">{employee.name} {employee.last_name}</span><span className="block text-xs text-muted-foreground">{employee.job_title || "Poste non renseigné"}{employee.hired_at ? ` · Embauché(e) le ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${employee.hired_at.slice(0, 10)}T00:00:00Z`))}` : ""}</span></span>
                           </div>
                         </TableCell>
                         <TableCell className="text-muted-foreground">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bell, CalendarCheck, MapPin, UsersRound } from "lucide-react";
+import { Bell, Building2, CalendarCheck, CalendarDays, Clock3, MapPin, UsersRound, WalletCards } from "lucide-react";
 
 import { AdminEmptyTableRow } from "@/components/admin-empty-table-row";
 import { AdminTableStateRow } from "@/components/admin-table-state-row";
@@ -28,7 +28,10 @@ import { Button } from "@/components/ui/button";
 import {
   useGetAdminAttendancesQuery,
   useGetEmployeesQuery,
+  useGetAdminLeaveRequestsQuery,
+  useGetDepartmentsQuery,
   useGetNotificationsQuery,
+  useGetPayrollEstimateQuery,
   useGetWorkSitesQuery,
 } from "@/services/admin-api";
 
@@ -38,6 +41,14 @@ function localDateString(date: Date) {
   const day = String(date.getDate()).padStart(2, "0");
 
   return `${year}-${month}-${day}`;
+}
+
+function localMonthString(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatDateOnly(value: string) {
+  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`));
 }
 
 function formatTime(value: string | null) {
@@ -72,8 +83,26 @@ export default function AdminDashboardPage() {
     pollingInterval: 30_000,
     skip: user?.role === "hr",
   });
+  const hrLeaves = useGetAdminLeaveRequestsQuery({ page: 1, status: "pending" }, { skip: user?.role !== "hr" });
+  const hrPayroll = useGetPayrollEstimateQuery({ month: localMonthString(new Date()) }, { skip: user?.role !== "hr" });
+  const hrDepartments = useGetDepartmentsQuery({ page: 1 }, { skip: user?.role !== "hr" });
   if (user?.role === "hr") {
-    return <main className="min-h-[calc(100svh-4rem)] bg-muted/40 px-4 py-8 md:px-6"><div className="w-full space-y-6"><header><h1 className="text-2xl font-bold tracking-tight">Espace Ressources humaines</h1><p className="mt-1 text-muted-foreground">Gérez les dossiers du personnel, les congés, les horaires et la paie estimative.</p></header><section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[{ title: "Employés", description: "Dossiers et comptes du personnel", href: "/admin/dashboard/employees" }, { title: "Départements", description: "Organisation des équipes", href: "/admin/dashboard/departments" }, { title: "Congés et absences", description: "Demandes à examiner", href: "/admin/dashboard/leaves" }, { title: "Horaires", description: "Plannings individuels et modèles", href: "/admin/dashboard/schedules" }, { title: "Paie estimative", description: "Salaires mensuels fixes", href: "/admin/dashboard/payroll" }].map((item) => <Card key={item.href}><CardHeader><CardTitle>{item.title}</CardTitle><CardDescription>{item.description}</CardDescription></CardHeader><CardContent><Button render={<Link href={item.href} />}>Ouvrir</Button></CardContent></Card>)}</section></div></main>;
+    const hrMetrics = [
+      { label: "Employés", value: employees.data?.meta.total, loading: employees.isLoading, error: employees.error, icon: UsersRound, href: "/admin/dashboard/employees" },
+      { label: "Congés à traiter", value: hrLeaves.data?.meta.total, loading: hrLeaves.isLoading, error: hrLeaves.error, icon: CalendarDays, href: "/admin/dashboard/leaves" },
+      { label: "Salaires renseignés", value: hrPayroll.data?.data.summary.with_compensation, loading: hrPayroll.isLoading, error: hrPayroll.error, icon: WalletCards, href: "/admin/dashboard/payroll" },
+      { label: "Départements", value: hrDepartments.data?.meta.total, loading: hrDepartments.isLoading, error: hrDepartments.error, icon: Building2, href: "/admin/dashboard/departments" },
+    ];
+    const pendingLeaves = hrLeaves.data?.data.slice(0, 5) ?? [];
+
+    return <main className="min-h-[calc(100svh-4rem)] bg-muted/40 px-4 py-8 md:px-6"><div className="w-full space-y-6">
+      <header><h1 className="text-2xl font-bold tracking-tight">Espace Ressources humaines</h1><p className="mt-1 text-muted-foreground">Vue d’ensemble du personnel, des congés à traiter et des rémunérations pour {localMonthString(new Date())}.</p></header>
+      <section aria-label="Indicateurs RH" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{hrMetrics.map(({ label, value, loading, error, icon: Icon, href }) => <Card key={label}><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardDescription>{label}</CardDescription><Icon className="size-4 text-muted-foreground" aria-hidden="true" /></CardHeader><CardContent><p className="text-2xl font-semibold">{error ? "!" : loading ? "…" : (value ?? 0).toLocaleString("fr-FR")}</p><p className="mt-1 text-xs text-muted-foreground">{error ? getQueryErrorMessage(error, "Impossible de charger cet indicateur.") : label === "Salaires renseignés" ? `Sur ${hrPayroll.data?.data.summary.employees_count ?? 0} employés actifs` : "Données actualisées depuis le serveur"}</p><Button className="mt-3" size="sm" variant="outline" render={<Link href={href} />}>Ouvrir</Button></CardContent></Card>)}</section>
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
+        <Card><CardHeader><CardTitle>Congés en attente</CardTitle><CardDescription>Les cinq demandes qui nécessitent une décision RH.</CardDescription></CardHeader><CardContent className="space-y-3">{hrLeaves.error ? <p role="alert" className="text-sm text-destructive">{getQueryErrorMessage(hrLeaves.error, "Impossible de charger les demandes.")}</p> : hrLeaves.isLoading ? <p className="text-sm text-muted-foreground">Chargement des demandes…</p> : pendingLeaves.length ? pendingLeaves.map((leave) => <div key={leave.uuid} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"><div><p className="font-medium">{leave.user ? `${leave.user.name} ${leave.user.last_name ?? ""}` : "Employé"}</p><p className="text-sm text-muted-foreground">{formatDateOnly(leave.start_date)} – {formatDateOnly(leave.end_date)}</p></div><span className="text-xs text-muted-foreground">En attente</span></div>) : <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">Aucune demande en attente.</p>}<Button variant="outline" render={<Link href="/admin/dashboard/leaves" />}>Voir les demandes</Button></CardContent></Card>
+        <Card><CardHeader><CardTitle>Accès rapides</CardTitle><CardDescription>Les tâches courantes de l’équipe RH.</CardDescription></CardHeader><CardContent className="grid gap-3">{[{ label: "Créer un dossier employé", href: "/admin/dashboard/employees/new", icon: UsersRound }, { label: "Affecter un planning", href: "/admin/dashboard/schedule-templates", icon: Clock3 }, { label: "Examiner les congés", href: "/admin/dashboard/leaves", icon: CalendarCheck }, { label: "Consulter la paie", href: "/admin/dashboard/payroll", icon: WalletCards }].map(({ label, href, icon: Icon }) => <Button key={href} variant="outline" className="justify-start" render={<Link href={href} />}><Icon aria-hidden="true" />{label}</Button>)}</CardContent></Card>
+      </section>
+    </div></main>;
   }
   const metrics = [
     {

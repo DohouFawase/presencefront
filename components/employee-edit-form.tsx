@@ -20,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getQueryErrorMessage } from "@/lib/query-error";
+import { EmployeeLifecycleChecklist } from "@/components/employee-lifecycle-checklist";
 import { employeeEditSchema, type EmployeeEditFormValues } from "@/schemas/employee.schema";
 import {
   useGetDepartmentsQuery,
@@ -45,6 +46,8 @@ function EmployeeEditFields({ employee }: { employee: Employee }) {
     defaultValues: {
       name: employee.name,
       last_name: employee.last_name,
+      job_title: employee.job_title ?? "",
+      hired_at: employee.hired_at ?? "",
       email: employee.email,
       phone: employee.phone ?? "",
       address: employee.address ?? "",
@@ -191,6 +194,11 @@ function EmployeeEditFields({ employee }: { employee: Employee }) {
               </div>
             </div>
 
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2"><label htmlFor="employee-job-title" className="text-sm font-medium">Poste occupé</label><Input id="employee-job-title" placeholder="Ex. Développeur logiciel" className="h-11" aria-invalid={Boolean(errors.job_title)} disabled={isLoading} {...register("job_title")} />{errors.job_title && <p role="alert" className="text-sm text-destructive">{errors.job_title.message}</p>}</div>
+              <div className="space-y-2"><label htmlFor="employee-hired-at" className="text-sm font-medium">Date d’embauche</label><Input id="employee-hired-at" type="date" className="h-11" aria-invalid={Boolean(errors.hired_at)} disabled={isLoading} {...register("hired_at")} />{errors.hired_at && <p role="alert" className="text-sm text-destructive">{errors.hired_at.message}</p>}</div>
+            </div>
+
             <div className="space-y-2">
               <label htmlFor="employee-email" className="text-sm font-medium">
                 Adresse e-mail professionnelle{" "}
@@ -323,6 +331,7 @@ function EmployeeEditFields({ employee }: { employee: Employee }) {
           </CardContent>
         </Card>
       </form>
+      <EmployeeLifecycleChecklist employeeUuid={employee.uuid} />
     </div>
   );
 }

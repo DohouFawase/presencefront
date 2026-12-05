@@ -52,6 +52,29 @@ export interface WorkScheduleTemplateInput {
   is_active?: boolean;
 }
 
+export interface EmployeeLifecycleTask {
+  uuid: string;
+  employee_id: string;
+  phase: "onboarding" | "offboarding";
+  title: string;
+  completed_at: string | null;
+  completed_by: string | null;
+  completed_by_name?: string | null;
+  created_at: string | null;
+}
+
+export interface HrAuditLog {
+  uuid: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  created_at: string;
+  actor?: { uuid: string | null; name: string } | null;
+  employee?: { uuid: string | null; name: string } | null;
+}
+
 export interface PayrollEstimateRow {
   employee_id: string;
   employee_name: string;

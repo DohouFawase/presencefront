@@ -25,6 +25,7 @@ import type {
   DailyTaskInput,
   Employee,
   EmployeeFilters,
+  EmployeeLifecycleTask,
   EmployeeCreationResponse,
   EmployeeMessage,
   EmployeeMessageInput,
@@ -46,6 +47,7 @@ import type {
   WorkSite,
   WorkSiteFilters,
   WorkSiteInput,
+  HrAuditLog,
 } from "@/types/admin";
 
 const rawBaseQuery = fetchBaseQuery({
@@ -122,6 +124,7 @@ export const adminApi = createApi({
     "Department",
     "ScheduleTemplate",
     "Payroll",
+    "HrAudit",
   ],
   endpoints: (builder) => ({
     getEmployees: builder.query<PaginatedResponse<Employee>, number | EmployeeFilters>({
@@ -146,6 +149,28 @@ export const adminApi = createApi({
     getHrUsers: builder.query<PaginatedResponse<Employee>, void>({
       query: () => "v1/admin/hr-users",
       providesTags: [{ type: "Employee", id: "HR-LIST" }],
+    }),
+    getHrAuditLogs: builder.query<PaginatedResponse<HrAuditLog>, { page: number; employee_id?: string }>({
+      query: ({ page, ...filters }) => ({ url: "v1/admin/hr-audit-logs", params: { page, ...filters } }),
+      providesTags: [{ type: "HrAudit", id: "LIST" }],
+    }),
+    getEmployeeLifecycleTasks: builder.query<ResourceResponse<EmployeeLifecycleTask[]>, string>({
+      query: (uuid) => `v1/admin/users/${encodeURIComponent(uuid)}/lifecycle-tasks`,
+      providesTags: (_result, _error, uuid) => [{ type: "HrAudit", id: `LIFECYCLE-${uuid}` }],
+    }),
+    createEmployeeLifecycleTask: builder.mutation<EmployeeLifecycleTask, { employeeUuid: string; phase: EmployeeLifecycleTask["phase"]; title: string }>({
+      query: ({ employeeUuid, ...body }) => ({ url: `v1/admin/users/${encodeURIComponent(employeeUuid)}/lifecycle-tasks`, method: "POST", body }),
+      transformResponse: (response: ResourceResponse<EmployeeLifecycleTask>) => response.data,
+      invalidatesTags: (_result, _error, { employeeUuid }) => [{ type: "HrAudit", id: `LIFECYCLE-${employeeUuid}` }, { type: "HrAudit", id: "LIST" }],
+    }),
+    updateEmployeeLifecycleTask: builder.mutation<EmployeeLifecycleTask, { uuid: string; completed: boolean; employeeUuid: string }>({
+      query: ({ uuid, completed }) => ({ url: `v1/admin/lifecycle-tasks/${encodeURIComponent(uuid)}`, method: "PATCH", body: { completed } }),
+      transformResponse: (response: ResourceResponse<EmployeeLifecycleTask>) => response.data,
+      invalidatesTags: (_result, _error, { employeeUuid }) => [{ type: "HrAudit", id: `LIFECYCLE-${employeeUuid}` }, { type: "HrAudit", id: "LIST" }],
+    }),
+    deleteEmployeeLifecycleTask: builder.mutation<void, { uuid: string; employeeUuid: string }>({
+      query: ({ uuid }) => ({ url: `v1/admin/lifecycle-tasks/${encodeURIComponent(uuid)}`, method: "DELETE" }),
+      invalidatesTags: (_result, _error, { employeeUuid }) => [{ type: "HrAudit", id: `LIFECYCLE-${employeeUuid}` }, { type: "HrAudit", id: "LIST" }],
     }),
     getDepartments: builder.query<PaginatedResponse<Department>, { page: number; search?: string; status?: "active" | "inactive" }>({
       query: ({ page, ...filters }) => ({ url: "v1/admin/departments", params: { page, ...filters } }),
@@ -641,6 +666,11 @@ export const {
   useDeleteDepartmentMutation,
   useGetEmployeesQuery,
   useGetHrUsersQuery,
+  useGetHrAuditLogsQuery,
+  useGetEmployeeLifecycleTasksQuery,
+  useCreateEmployeeLifecycleTaskMutation,
+  useUpdateEmployeeLifecycleTaskMutation,
+  useDeleteEmployeeLifecycleTaskMutation,
   useGetEmployeeQuery,
   useCreateEmployeeMutation,
   useUpdateEmployeeMutation,

@@ -17,6 +17,7 @@ import {
   Umbrella,
   UserRound,
   UsersRound,
+  ScrollText,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -91,6 +92,11 @@ const routeDetails = {
     href: "/admin/dashboard/payroll",
     icon: Calculator,
   },
+  hrHistory: {
+    label: "Historique RH",
+    href: "/admin/dashboard/hr-history",
+    icon: ScrollText,
+  },
   notifications: {
     label: "Notifications",
     href: "/admin/dashboard/notifications",
@@ -122,7 +128,7 @@ export function AdminSidebar() {
   const dispatch = useAppDispatch();
   const { user, status } = useAppSelector((state) => state.auth);
   const isHr = user?.role === "hr";
-  const hrRoutes: SidebarRouteId[] = ["dashboard", "employees", "departments", "schedules", "scheduleTemplates", "payroll", "leaves"];
+  const hrRoutes: SidebarRouteId[] = ["dashboard", "employees", "departments", "schedules", "scheduleTemplates", "payroll", "leaves", "hrHistory"];
   const displayName =
     [user?.name, user?.last_name].filter(Boolean).join(" ") ||
     "Administrateur";

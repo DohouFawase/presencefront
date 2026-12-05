@@ -4,6 +4,8 @@ export interface AuthUser {
   uuid: string;
   name: string;
   last_name: string;
+  job_title?: string | null;
+  hired_at?: string | null;
   email: string;
   phone?: string | null;
   address?: string | null;

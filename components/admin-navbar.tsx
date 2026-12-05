@@ -18,6 +18,7 @@ const pageTitles: Record<string, string> = {
   "/admin/dashboard/schedule-templates": "Modèles d’horaires",
   "/admin/dashboard/departments": "Départements",
   "/admin/dashboard/payroll": "Paie estimative",
+  "/admin/dashboard/hr-history": "Historique RH",
   "/admin/dashboard/notifications": "Notifications",
   "/admin/dashboard/leaves": "Congés et absences",
   "/admin/dashboard/reports": "Rapports",

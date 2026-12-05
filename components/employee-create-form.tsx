@@ -30,6 +30,7 @@ import {
 import type { Employee } from "@/types/admin";
 
 export function EmployeeCreateForm() {
+  const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
   const [createdEmployee, setCreatedEmployee] = useState<Employee | null>(null);
   const [badgeQrPayload, setBadgeQrPayload] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -54,6 +55,8 @@ export function EmployeeCreateForm() {
     defaultValues: {
       name: "",
       last_name: "",
+      job_title: "",
+      hired_at: localToday,
       email: "",
       phone: "",
       address: "",
@@ -255,6 +258,11 @@ export function EmployeeCreateForm() {
                   </p>
                 )}
               </div>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2"><label htmlFor="employee-job-title" className="text-sm font-medium">Poste occupé <span className="text-destructive">*</span></label><Input id="employee-job-title" placeholder="Ex. Développeur logiciel" className="h-11" aria-invalid={Boolean(errors.job_title)} disabled={isLoading} {...register("job_title")} />{errors.job_title && <p role="alert" className="text-sm text-destructive">{errors.job_title.message}</p>}</div>
+              <div className="space-y-2"><label htmlFor="employee-hired-at" className="text-sm font-medium">Date d’embauche <span className="text-destructive">*</span></label><Input id="employee-hired-at" type="date" className="h-11" aria-invalid={Boolean(errors.hired_at)} disabled={isLoading} {...register("hired_at")} />{errors.hired_at && <p role="alert" className="text-sm text-destructive">{errors.hired_at.message}</p>}</div>
             </div>
 
             <div className="space-y-2">
