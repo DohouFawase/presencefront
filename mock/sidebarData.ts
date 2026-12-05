@@ -15,6 +15,7 @@ export const sidebarData: SidebarNavigationConfig = {
         "scheduleTemplates",
         "payroll",
         "hrHistory",
+        "hrCalendar",
         "notifications",
         "leaves",
         "reports",

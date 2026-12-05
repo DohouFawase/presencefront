@@ -18,6 +18,7 @@ import {
   UserRound,
   UsersRound,
   ScrollText,
+  CalendarRange,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -97,6 +98,11 @@ const routeDetails = {
     href: "/admin/dashboard/hr-history",
     icon: ScrollText,
   },
+  hrCalendar: {
+    label: "Calendrier RH",
+    href: "/admin/dashboard/hr-calendar",
+    icon: CalendarRange,
+  },
   notifications: {
     label: "Notifications",
     href: "/admin/dashboard/notifications",
@@ -128,7 +134,7 @@ export function AdminSidebar() {
   const dispatch = useAppDispatch();
   const { user, status } = useAppSelector((state) => state.auth);
   const isHr = user?.role === "hr";
-  const hrRoutes: SidebarRouteId[] = ["dashboard", "employees", "departments", "schedules", "scheduleTemplates", "payroll", "leaves", "hrHistory"];
+  const hrRoutes: SidebarRouteId[] = ["dashboard", "employees", "departments", "schedules", "scheduleTemplates", "payroll", "leaves", "hrHistory", "hrCalendar"];
   const displayName =
     [user?.name, user?.last_name].filter(Boolean).join(" ") ||
     "Administrateur";

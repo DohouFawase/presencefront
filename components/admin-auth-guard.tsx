@@ -73,6 +73,7 @@ export function AdminAuthGuard({ children }: { children: ReactNode }) {
         "/admin/dashboard/schedule-templates",
         "/admin/dashboard/profile",
         "/admin/dashboard/hr-history",
+        "/admin/dashboard/hr-calendar",
       ];
       const isAllowed = allowed.some((path) =>
         path === "/admin/dashboard"

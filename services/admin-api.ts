@@ -48,6 +48,7 @@ import type {
   WorkSiteFilters,
   WorkSiteInput,
   HrAuditLog,
+  HrCalendarEvent,
 } from "@/types/admin";
 
 const rawBaseQuery = fetchBaseQuery({
@@ -125,6 +126,7 @@ export const adminApi = createApi({
     "ScheduleTemplate",
     "Payroll",
     "HrAudit",
+    "HrCalendar",
   ],
   endpoints: (builder) => ({
     getEmployees: builder.query<PaginatedResponse<Employee>, number | EmployeeFilters>({
@@ -153,6 +155,10 @@ export const adminApi = createApi({
     getHrAuditLogs: builder.query<PaginatedResponse<HrAuditLog>, { page: number; employee_id?: string }>({
       query: ({ page, ...filters }) => ({ url: "v1/admin/hr-audit-logs", params: { page, ...filters } }),
       providesTags: [{ type: "HrAudit", id: "LIST" }],
+    }),
+    getHrCalendar: builder.query<ResourceResponse<HrCalendarEvent[]>, { from: string; to: string }>({
+      query: (params) => ({ url: "v1/admin/hr-calendar", params }),
+      providesTags: [{ type: "HrCalendar", id: "RANGE" }],
     }),
     getEmployeeLifecycleTasks: builder.query<ResourceResponse<EmployeeLifecycleTask[]>, string>({
       query: (uuid) => `v1/admin/users/${encodeURIComponent(uuid)}/lifecycle-tasks`,
@@ -206,7 +212,7 @@ export const adminApi = createApi({
         employee: response.data,
         badgeQrPayload: response.badge_qr_payload,
       }),
-      invalidatesTags: [{ type: "Employee", id: "LIST" }],
+      invalidatesTags: [{ type: "Employee", id: "LIST" }, { type: "HrCalendar", id: "RANGE" }],
     }),
     changePassword: builder.mutation<{ message: string }, ChangePasswordInput>({
       query: (body) => ({
@@ -230,6 +236,7 @@ export const adminApi = createApi({
         { type: "Employee", id: uuid },
         { type: "Employee", id: "LIST" },
         { type: "Employee", id: "HR-LIST" },
+        { type: "HrCalendar", id: "RANGE" },
       ],
     }),
     deactivateEmployee: builder.mutation<
@@ -573,6 +580,7 @@ export const adminApi = createApi({
         { type: "LeaveRequest", id: "MINE" },
         { type: "LeaveRequest", id: "LIST" },
         { type: "Notification", id: "LIST" },
+        { type: "HrCalendar", id: "RANGE" },
       ],
     }),
     getAdminLeaveRequests: builder.query<
@@ -601,6 +609,7 @@ export const adminApi = createApi({
         { type: "LeaveRequest", id: "MINE" },
         { type: "Notification", id: "LIST" },
         { type: "Report", id: "LIST" },
+        { type: "HrCalendar", id: "RANGE" },
       ],
     }),
     getAttendanceReportFilters: builder.query<
@@ -667,6 +676,7 @@ export const {
   useGetEmployeesQuery,
   useGetHrUsersQuery,
   useGetHrAuditLogsQuery,
+  useGetHrCalendarQuery,
   useGetEmployeeLifecycleTasksQuery,
   useCreateEmployeeLifecycleTaskMutation,
   useUpdateEmployeeLifecycleTaskMutation,

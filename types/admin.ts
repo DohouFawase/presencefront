@@ -75,6 +75,18 @@ export interface HrAuditLog {
   employee?: { uuid: string | null; name: string } | null;
 }
 
+export interface HrCalendarEvent {
+  id: string;
+  kind: "leave" | "hire";
+  title: string;
+  start_date: string;
+  end_date: string;
+  status: "pending" | "approved" | null;
+  employee_id: string;
+  employee_name: string;
+  job_title: string | null;
+}
+
 export interface PayrollEstimateRow {
   employee_id: string;
   employee_name: string;
