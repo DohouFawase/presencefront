@@ -22,6 +22,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getQueryErrorMessage } from "@/lib/query-error";
 import { employeeEditSchema, type EmployeeEditFormValues } from "@/schemas/employee.schema";
 import {
+  useGetDepartmentsQuery,
   useGetEmployeeQuery,
   useUpdateEmployeeMutation,
 } from "@/services/admin-api";
@@ -33,6 +34,8 @@ function EmployeeEditFields({ employee }: { employee: Employee }) {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [updateEmployee, { isLoading }] = useUpdateEmployeeMutation();
+  const { data: departmentPage, isLoading: isLoadingDepartments } = useGetDepartmentsQuery({ page: 1 });
+  const selectableDepartments = departmentPage?.data.filter((department) => department.is_active || department.uuid === employee.department_id) ?? [];
   const {
     register,
     handleSubmit,
@@ -46,6 +49,7 @@ function EmployeeEditFields({ employee }: { employee: Employee }) {
       phone: employee.phone ?? "",
       address: employee.address ?? "",
       birth_date: employee.birth_date ?? "",
+      department_id: employee.department_id ?? "",
     },
     mode: "onBlur",
   });
@@ -251,6 +255,14 @@ function EmployeeEditFields({ employee }: { employee: Employee }) {
                 <textarea id="employee-address" autoComplete="street-address" rows={3} maxLength={2000} className="w-full resize-y rounded-lg border border-input bg-background py-2 pl-10 pr-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "employee-address-error" : undefined} disabled={isLoading} {...register("address")} />
               </div>
               {errors.address && <p id="employee-address-error" role="alert" className="text-sm text-destructive">{errors.address.message}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="employee-department" className="text-sm font-medium">Département</label>
+              <select id="employee-department" disabled={isLoading || isLoadingDepartments} className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm" {...register("department_id")}>
+                <option value="">Aucun département</option>
+                {selectableDepartments.map((department) => <option key={department.uuid} value={department.uuid}>{department.name}{department.is_active ? "" : " (inactif)"}</option>)}
+              </select>
             </div>
 
             {submitError && (

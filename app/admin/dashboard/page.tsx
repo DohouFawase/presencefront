@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Bell, CalendarCheck, MapPin, UsersRound } from "lucide-react";
 
 import { AdminEmptyTableRow } from "@/components/admin-empty-table-row";
@@ -22,6 +23,8 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { getQueryErrorMessage } from "@/lib/query-error";
+import { useAppSelector } from "@/hooks/redux";
+import { Button } from "@/components/ui/button";
 import {
   useGetAdminAttendancesQuery,
   useGetEmployeesQuery,
@@ -49,6 +52,7 @@ function formatTime(value: string | null) {
 }
 
 export default function AdminDashboardPage() {
+  const user = useAppSelector((state) => state.auth.user);
   const [activityDate, setActivityDate] = useState("");
   const [activityEmployee, setActivityEmployee] = useState("");
   const [activitySite, setActivitySite] = useState("");
@@ -59,14 +63,18 @@ export default function AdminDashboardPage() {
     ...(activityDate ? { date: activityDate } : {}),
     ...(activityEmployee ? { user_id: activityEmployee } : {}),
     ...(activitySite ? { work_site_id: activitySite } : {}),
-  });
+  }, { skip: user?.role === "hr" });
   const todayAttendance = useGetAdminAttendancesQuery({
     page: 1,
     date: localDateString(new Date()),
-  });
+  }, { skip: user?.role === "hr" });
   const notifications = useGetNotificationsQuery({ page: 1 }, {
     pollingInterval: 30_000,
+    skip: user?.role === "hr",
   });
+  if (user?.role === "hr") {
+    return <main className="min-h-[calc(100svh-4rem)] bg-muted/40 px-4 py-8 md:px-6"><div className="w-full space-y-6"><header><h1 className="text-2xl font-bold tracking-tight">Espace Ressources humaines</h1><p className="mt-1 text-muted-foreground">Gérez les dossiers du personnel, les congés, les horaires et la paie estimative.</p></header><section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[{ title: "Employés", description: "Dossiers et comptes du personnel", href: "/admin/dashboard/employees" }, { title: "Départements", description: "Organisation des équipes", href: "/admin/dashboard/departments" }, { title: "Congés et absences", description: "Demandes à examiner", href: "/admin/dashboard/leaves" }, { title: "Horaires", description: "Plannings individuels et modèles", href: "/admin/dashboard/schedules" }, { title: "Paie estimative", description: "Salaires mensuels fixes", href: "/admin/dashboard/payroll" }].map((item) => <Card key={item.href}><CardHeader><CardTitle>{item.title}</CardTitle><CardDescription>{item.description}</CardDescription></CardHeader><CardContent><Button render={<Link href={item.href} />}>Ouvrir</Button></CardContent></Card>)}</section></div></main>;
+  }
   const metrics = [
     {
       title: "Employés",

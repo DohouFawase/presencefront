@@ -7,7 +7,6 @@ import {
   Printer,
   UsersRound,
 } from "lucide-react";
-import * as XLSX from "xlsx";
 
 import { AdminEmptyTableRow } from "@/components/admin-empty-table-row";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +33,6 @@ import {
   useGetAttendanceReportQuery,
 } from "@/services/admin-api";
 import type {
-  AttendanceReport,
   AttendanceReportEmployee,
 } from "@/types/admin";
 
@@ -42,56 +40,13 @@ function formatMinutes(minutes: number) {
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
-function exportReportToExcel(report: AttendanceReport) {
-  const summarySheet = XLSX.utils.aoa_to_sheet([
-    ["Rapport de présence"],
-    ["Période du", report.period.from],
-    ["Période au", report.period.to],
-    ["Employés", report.summary.employees_count],
-    ["Pointages", report.summary.attendance_count],
-    ["Heures travaillées", formatMinutes(report.summary.worked_minutes)],
-    ["Retards", report.summary.late_arrivals],
-    ["Minutes de retard", report.summary.late_minutes],
-    ["Alertes d’absence", report.summary.absence_alerts],
-    ["Demandes approuvées", report.summary.approved_leave_requests],
-  ]);
-  const detailRows = report.employees.map((employee) => [
-    employee.employee_name,
-    employee.sites.join(", "),
-    employee.attendance_count,
-    employee.worked_minutes,
-    employee.late_arrivals,
-    employee.late_minutes,
-    employee.absence_alerts,
-    employee.paid_leave_requests,
-    employee.sick_leave_requests,
-    employee.unpaid_leave_requests,
-    employee.unjustified_absence_requests,
-  ]);
-  const detailSheet = XLSX.utils.aoa_to_sheet([
-    [
-      "Employé",
-      "Sites",
-      "Pointages",
-      "Minutes travaillées",
-      "Retards",
-      "Minutes de retard",
-      "Alertes d’absence",
-      "Congés payés approuvés",
-      "Absences maladie approuvées",
-      "Congés sans solde approuvés",
-      "Absences injustifiées approuvées",
-    ],
-    ...detailRows,
-  ]);
-  const workbook = XLSX.utils.book_new();
-
-  XLSX.utils.book_append_sheet(workbook, summarySheet, "Synthèse");
-  XLSX.utils.book_append_sheet(workbook, detailSheet, "Détail employés");
-  XLSX.writeFile(
-    workbook,
-    `rapport-presences-${report.period.from}-${report.period.to}.xlsx`,
-  );
+function downloadFile(path: string) {
+  const anchor = document.createElement("a");
+  anchor.href = path;
+  anchor.download = "rapport-presences.xlsx";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
 }
 
 function EmployeeReportRow({
@@ -133,14 +88,16 @@ export default function ReportsPage() {
   const [to, setTo] = useState("");
   const [employeeId, setEmployeeId] = useState("");
   const [workSiteId, setWorkSiteId] = useState("");
+  const [departmentId, setDepartmentId] = useState("");
   const filters = useMemo(
     () => ({
       from,
       to,
       ...(employeeId ? { user_id: employeeId } : {}),
       ...(workSiteId ? { work_site_id: workSiteId } : {}),
+      ...(departmentId ? { department_id: departmentId } : {}),
     }),
-    [employeeId, from, to, workSiteId],
+    [departmentId, employeeId, from, to, workSiteId],
   );
   const {
     data: filterOptions,
@@ -220,7 +177,7 @@ export default function ReportsPage() {
               La période est obligatoire et ne peut pas dépasser 366 jours.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <label className="grid gap-1.5 text-sm font-medium">
               Du
               <Input
@@ -229,6 +186,13 @@ export default function ReportsPage() {
                 value={from}
                 onChange={(event) => setFrom(event.target.value)}
               />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+              Département
+              <select className="h-10 rounded-lg border border-input bg-background px-3 text-sm" value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} disabled={isLoadingOptions || Boolean(optionsError)}>
+                <option value="">Tous les départements</option>
+                {filterOptions?.departments.map((department) => <option key={department.uuid} value={department.uuid}>{department.name}</option>)}
+              </select>
             </label>
             <label className="grid gap-1.5 text-sm font-medium">
               Au
@@ -293,7 +257,10 @@ export default function ReportsPage() {
             type="button"
             variant="outline"
             disabled={!report || isLoadingReport}
-            onClick={() => report && exportReportToExcel(report)}
+            onClick={() => {
+              const params = new URLSearchParams({ from, to, ...(employeeId ? { user_id: employeeId } : {}), ...(workSiteId ? { work_site_id: workSiteId } : {}), ...(departmentId ? { department_id: departmentId } : {}) });
+              downloadFile(`/api/backend/v1/admin/reports/attendance/export?${params.toString()}`);
+            }}
           >
             <FileSpreadsheet aria-hidden="true" />
             Exporter Excel

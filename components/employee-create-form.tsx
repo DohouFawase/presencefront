@@ -24,6 +24,7 @@ import { getQueryErrorMessage } from "@/lib/query-error";
 import { employeeSchema, type EmployeeFormValues } from "@/schemas/employee.schema";
 import {
   useCreateEmployeeMutation,
+  useGetDepartmentsQuery,
   useGetWorkSitesQuery,
 } from "@/services/admin-api";
 import type { Employee } from "@/types/admin";
@@ -41,6 +42,7 @@ export function EmployeeCreateForm() {
     error: workSitesError,
   } = useGetWorkSitesQuery(1);
   const activeSites = workSitePage?.data.filter((site) => site.is_active) ?? [];
+  const { data: departmentPage, isLoading: isLoadingDepartments } = useGetDepartmentsQuery({ page: 1, status: "active" });
   const {
     register,
     setValue,
@@ -58,6 +60,7 @@ export function EmployeeCreateForm() {
       birth_date: "",
       workdays: [1, 2, 3, 4, 5],
       work_site_id: "",
+      department_id: "",
     },
     mode: "onBlur",
   });
@@ -409,6 +412,14 @@ export function EmployeeCreateForm() {
                   appliqué aux jours cochés ci-dessus.
                 </p>
               )}
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="employee-department" className="text-sm font-medium">Département</label>
+              <select id="employee-department" disabled={isLoading || isLoadingDepartments} className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm" {...register("department_id")}>
+                <option value="">Aucun département</option>
+                {departmentPage?.data.map((department) => <option key={department.uuid} value={department.uuid}>{department.name}</option>)}
+              </select>
             </div>
 
             {submitError && (

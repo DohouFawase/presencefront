@@ -14,12 +14,68 @@ export interface WorkSite {
   schedules_count?: number;
 }
 
+export interface Department {
+  uuid: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  employees_count?: number;
+}
+
+export interface DepartmentInput {
+  name: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface WorkScheduleTemplate {
+  uuid: string;
+  name: string;
+  description: string | null;
+  work_site_id: string;
+  work_site?: { uuid: string; name: string };
+  weekdays: number[];
+  start_time: string;
+  end_time: string;
+  grace_period_minutes: number;
+  is_active: boolean;
+}
+
+export interface WorkScheduleTemplateInput {
+  name: string;
+  description?: string | null;
+  work_site_id: string;
+  weekdays: number[];
+  start_time: string;
+  end_time: string;
+  grace_period_minutes: number;
+  is_active?: boolean;
+}
+
+export interface PayrollEstimateRow {
+  employee_id: string;
+  employee_name: string;
+  department: string | null;
+  monthly_gross: string | null;
+  currency: string | null;
+  net_amount: null;
+  calculation_status: "gross_only" | "missing_compensation";
+  note: string;
+}
+
+export interface PayrollEstimate {
+  period: { month: string; from: string; to: string };
+  mode: "fixed_monthly_gross_no_deductions";
+  employees: PayrollEstimateRow[];
+  summary: { employees_count: number; with_compensation: number };
+}
+
 export interface AdminPersonSummary {
   uuid: string;
   name: string;
   last_name?: string | null;
   email?: string;
-  role?: "admin" | "employee";
+  role?: "admin" | "hr" | "employee";
 }
 
 export interface WorkSchedule {
@@ -61,6 +117,7 @@ export interface EmployeeFilters {
   page: number;
   search?: string;
   status?: "active" | "inactive";
+  department_id?: string;
 }
 
 export interface WorkSiteFilters {
@@ -228,6 +285,7 @@ export interface AttendanceReportFilters {
   to: string;
   user_id?: string;
   work_site_id?: string;
+  department_id?: string;
 }
 
 export interface AttendanceReportEmployee {
@@ -265,6 +323,7 @@ export interface AttendanceReport {
 export interface AttendanceReportFilterOptions {
   employees: Array<AdminPersonSummary & { is_active: boolean }>;
   work_sites: Array<Pick<WorkSite, "uuid" | "name"> & { is_active: boolean }>;
+  departments: Array<{ uuid: string; name: string }>;
 }
 
 export interface PaginationMeta {
@@ -297,6 +356,7 @@ export interface EmployeeInput {
   address: string;
   birth_date: string;
   work_site_id: string;
+  department_id?: string | null;
 }
 
 export interface EmployeeCreationResponse extends ResourceResponse<Employee> {

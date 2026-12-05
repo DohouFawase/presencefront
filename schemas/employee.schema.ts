@@ -40,6 +40,7 @@ export const employeeSchema = z.object({
     .max(5)
     .refine((days) => new Set(days).size === days.length, "Un même jour ne peut être sélectionné qu’une seule fois."),
   work_site_id: z.string().uuid("Sélectionnez le site de travail."),
+  department_id: z.union([z.string().uuid(), z.literal("")]).optional(),
 });
 
 export const employeeEditSchema = employeeSchema.omit({

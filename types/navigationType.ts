@@ -7,7 +7,10 @@ export type SidebarRouteId =
   | "notifications"
   | "leaves"
   | "reports"
-  | "missions";
+  | "missions"
+  | "departments"
+  | "scheduleTemplates"
+  | "payroll";
 
 export interface SidebarNavigationGroup {
   id: string;

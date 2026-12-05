@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { QrCode, Search, UserPlus, UsersRound } from "lucide-react";
+import { KeyRound, QrCode, Search, UserPlus, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminPagination } from "@/components/admin-pagination";
@@ -55,11 +55,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getQueryErrorMessage } from "@/lib/query-error";
+import { useAppSelector } from "@/hooks/redux";
 import {
   useActivateEmployeeMutation,
   useDeactivateEmployeeMutation,
+  useGetDepartmentsQuery,
   useGetEmployeesQuery,
+  useGetHrUsersQuery,
   useIssueEmployeeBadgeMutation,
+  useSetEmployeeRoleMutation,
 } from "@/services/admin-api";
 import type { Employee } from "@/types/admin";
 
@@ -81,9 +85,13 @@ function formatLastLogin(value: string | null) {
 }
 
 export default function EmployeesPage() {
+  const currentUser = useAppSelector((state) => state.auth.user);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("");
+  const { data: departments } = useGetDepartmentsQuery({ page: 1 });
+  const { data: hrUsers } = useGetHrUsersQuery(undefined, { skip: currentUser?.role !== "admin" });
   const {
     data: employeePage,
     isLoading,
@@ -92,6 +100,7 @@ export default function EmployeesPage() {
     page,
     ...(query.trim() ? { search: query.trim() } : {}),
     ...(statusFilter ? { status: statusFilter as "active" | "inactive" } : {}),
+    ...(departmentFilter ? { department_id: departmentFilter } : {}),
   });
   const [issueEmployeeBadge, { isLoading: isIssuingBadge }] =
     useIssueEmployeeBadgeMutation();
@@ -99,14 +108,39 @@ export default function EmployeesPage() {
     useDeactivateEmployeeMutation();
   const [activateEmployee, { isLoading: isActivating }] =
     useActivateEmployeeMutation();
+  const [setEmployeeRole, { isLoading: isChangingRole }] = useSetEmployeeRoleMutation();
   const [badgeCard, setBadgeCard] = useState<{
     employee: Employee;
     badgeQrPayload: string;
   } | null>(null);
   const employees = employeePage?.data ?? EMPTY_EMPLOYEES;
-  const mutationPending = isDeactivating || isActivating || isIssuingBadge;
+  const mutationPending = isDeactivating || isActivating || isIssuingBadge || isChangingRole;
 
   const filteredEmployees = employees;
+
+  async function grantHrAccess(employee: Employee) {
+    if (!employee.department_id) {
+      toast.error("Affectez d’abord cet utilisateur au département Ressources humaines.");
+      return;
+    }
+    if (!window.confirm(`Donner l’accès RH à ${employee.name} ${employee.last_name} pour le département « ${employee.department?.name ?? "—"} » ?`)) return;
+    try {
+      await setEmployeeRole({ uuid: employee.uuid, role: "hr", department_id: employee.department_id }).unwrap();
+      toast.success("Accès RH activé. Cette personne devra se reconnecter.");
+    } catch (error) {
+      toast.error(getQueryErrorMessage(error, "Impossible d’activer l’accès RH."));
+    }
+  }
+
+  async function revokeHrAccess(hrUser: Employee) {
+    if (!hrUser.department_id || !window.confirm(`Retirer l’accès RH à ${hrUser.name} ${hrUser.last_name} ?`)) return;
+    try {
+      await setEmployeeRole({ uuid: hrUser.uuid, role: "employee", department_id: hrUser.department_id }).unwrap();
+      toast.success("Accès RH retiré. Le compte est redevenu un compte employé.");
+    } catch (error) {
+      toast.error(getQueryErrorMessage(error, "Impossible de retirer l’accès RH."));
+    }
+  }
 
   async function requestEmployeeBadge(
     uuid: string,
@@ -200,7 +234,7 @@ export default function EmployeesPage() {
                 {(employeePage?.meta.total ?? 0) === 1 ? "" : "s"}.
               </CardDescription>
             </div>
-            <div className="grid w-full gap-3 sm:max-w-xl sm:grid-cols-[minmax(220px,1fr)_minmax(140px,0.6fr)]">
+            <div className="grid w-full gap-3 sm:max-w-3xl sm:grid-cols-[minmax(220px,1fr)_minmax(140px,0.6fr)_minmax(170px,0.7fr)]">
             <div className="relative">
               <Search
                 className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -219,6 +253,10 @@ export default function EmployeesPage() {
               <option value="active">Actifs</option>
               <option value="inactive">Désactivés</option>
             </select>
+            <select aria-label="Filtrer par département" value={departmentFilter} onChange={(event) => { setDepartmentFilter(event.target.value); setPage(1); }} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
+              <option value="">Tous les départements</option>
+              {departments?.data.map((department) => <option key={department.uuid} value={department.uuid}>{department.name}</option>)}
+            </select>
             </div>
           </CardHeader>
           <CardContent className="p-0">
@@ -227,6 +265,7 @@ export default function EmployeesPage() {
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="pl-5">Employé</TableHead>
                   <TableHead>Adresse e-mail</TableHead>
+                  <TableHead>Département</TableHead>
                   <TableHead>Statut</TableHead>
                   <TableHead>Dernière connexion</TableHead>
                   <TableHead className="pr-5 text-right">Actions</TableHead>
@@ -234,9 +273,9 @@ export default function EmployeesPage() {
               </TableHeader>
               <TableBody>
                 {errorMessage ? (
-                  <AdminTableStateRow colSpan={5} error={errorMessage} />
+                  <AdminTableStateRow colSpan={6} error={errorMessage} />
                 ) : isLoading ? (
-                  <AdminTableStateRow colSpan={5} loading />
+                  <AdminTableStateRow colSpan={6} loading />
                 ) : filteredEmployees.length > 0 ? (
                   filteredEmployees.map((employee) => {
                     const initials =
@@ -260,6 +299,7 @@ export default function EmployeesPage() {
                         <TableCell className="text-muted-foreground">
                           {employee.email}
                         </TableCell>
+                        <TableCell>{employee.department?.name ?? "—"}</TableCell>
                         <TableCell>
                           <Badge
                             variant={employee.is_active ? "success" : "secondary"}
@@ -290,7 +330,12 @@ export default function EmployeesPage() {
                             >
                               Modifier
                             </Button>
-                            {employee.is_active && (
+                            {currentUser?.role === "admin" && employee.is_active && employee.department_id && ["rh", "ressources humaines", "ressources humaines et paie", "human resources", "hr"].includes((employee.department?.name ?? "").trim().toLocaleLowerCase("fr-FR")) && (
+                              <Button type="button" size="sm" variant="outline" disabled={mutationPending} onClick={() => void grantHrAccess(employee)}>
+                                <KeyRound aria-hidden="true" /> Accès RH
+                              </Button>
+                            )}
+                            {currentUser?.role === "admin" && employee.is_active && (
                               <AlertDialog>
                                 <AlertDialogTrigger
                                   render={
@@ -388,7 +433,7 @@ export default function EmployeesPage() {
                   })
                 ) : (
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={5} className="p-3 whitespace-normal">
+                    <TableCell colSpan={6} className="p-3 whitespace-normal">
                       <Empty className="min-h-64 border-0">
                         <EmptyHeader>
                           <EmptyMedia variant="icon">
@@ -419,6 +464,7 @@ export default function EmployeesPage() {
             )}
           </CardContent>
         </Card>
+        {currentUser?.role === "admin" && <Card><CardHeader><CardTitle>Comptes responsables RH</CardTitle><CardDescription>Pour donner cet accès, affectez d’abord un employé au département Ressources humaines, puis utilisez le bouton « Accès RH » dans sa ligne.</CardDescription></CardHeader><CardContent className="space-y-3">{hrUsers?.data.length ? hrUsers.data.map((hrUser) => <div key={hrUser.uuid} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"><div><p className="font-medium">{hrUser.name} {hrUser.last_name}</p><p className="text-sm text-muted-foreground">{hrUser.email} · {hrUser.department?.name ?? "Sans département"}</p></div><Button type="button" size="sm" variant="outline" disabled={mutationPending || !hrUser.department_id} onClick={() => void revokeHrAccess(hrUser)}>Retirer l’accès RH</Button></div>) : <p className="text-sm text-muted-foreground">Aucun compte RH configuré.</p>}</CardContent></Card>}
       </div>
       <Drawer
         open={badgeCard !== null}
