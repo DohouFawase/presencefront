@@ -1,4 +1,4 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 import {
   fetchCurrentUser,
@@ -36,6 +36,9 @@ const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
+    updateAuthUser(state, action: PayloadAction<Partial<AuthUser>>) {
+      if (state.user) state.user = { ...state.user, ...action.payload };
+    },
     clearAuth(state) {
       state.user = null;
       state.expiresAt = null;
@@ -101,5 +104,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearAuth } = authSlice.actions;
+export const { clearAuth, updateAuthUser } = authSlice.actions;
 export default authSlice.reducer;

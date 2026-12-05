@@ -14,6 +14,7 @@ export function EmployeeNavbar() {
   const pageTitle: Record<string, string> = {
     "/employee/dashboard": "Tableau de bord",
     "/employee/dashboard/tasks": "Ma journée",
+    "/employee/dashboard/agenda": "Mon agenda",
     "/employee/dashboard/attendance": "Mes pointages",
     "/employee/dashboard/leaves": "Congés et absences",
     "/employee/dashboard/profile": "Mon compte",

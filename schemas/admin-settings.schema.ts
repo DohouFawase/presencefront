@@ -3,6 +3,9 @@ import { z } from "zod";
 export const adminProfileSchema = z.object({
   fullName: z.string().trim().min(2, "Saisissez votre nom complet."),
   email: z.string().trim().email("Saisissez une adresse e-mail valide."),
+  phone: z.string().trim().optional(),
+  address: z.string().trim().optional(),
+  birthDate: z.string().optional(),
 });
 
 export const adminPasswordSchema = z

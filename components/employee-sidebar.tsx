@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
+  CalendarRange,
   ChevronUp,
   ClipboardCheck,
   Clock3,
@@ -45,6 +46,7 @@ import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 const sections = [
   { href: "/employee/dashboard", label: "Accueil", icon: ClipboardCheck },
   { href: "/employee/dashboard/tasks", label: "Ma journée", icon: ListTodo },
+  { href: "/employee/dashboard/agenda", label: "Mon agenda", icon: CalendarRange },
   { href: "/employee/dashboard/messages", label: "Messages privés", icon: Mail },
   { href: "/employee/dashboard/attendance", label: "Mes pointages", icon: Clock3 },
   { href: "/employee/dashboard/leaves", label: "Congés et absences", icon: CalendarDays },

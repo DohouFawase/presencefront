@@ -33,6 +33,8 @@ import type {
   LeaveRequest,
   LeaveRequestFilters,
   LeaveRequestInput,
+  MissionSuggestion,
+  NotificationPreferences,
   NotificationFilters,
   PaginatedResponse,
   PayrollEstimate,
@@ -127,6 +129,7 @@ export const adminApi = createApi({
     "Payroll",
     "HrAudit",
     "HrCalendar",
+    "EmployeeSkills",
   ],
   endpoints: (builder) => ({
     getEmployees: builder.query<PaginatedResponse<Employee>, number | EmployeeFilters>({
@@ -220,6 +223,21 @@ export const adminApi = createApi({
         method: "PATCH",
         body,
       }),
+    }),
+    updateMyProfile: builder.mutation<ResourceResponse<Employee>, FormData>({
+      query: (body) => ({ url: "v1/account/profile", method: "POST", body }),
+      invalidatesTags: [{ type: "EmployeeSkills", id: "MINE" }],
+    }),
+    getNotificationPreferences: builder.query<ResourceResponse<NotificationPreferences>, void>({
+      query: () => "v1/account/notification-preferences",
+      providesTags: [{ type: "Notification", id: "PREFERENCES" }],
+    }),
+    updateNotificationPreferences: builder.mutation<ResourceResponse<NotificationPreferences>, NotificationPreferences>({
+      query: (body) => ({ url: "v1/account/notification-preferences", method: "PUT", body }),
+      invalidatesTags: [{ type: "Notification", id: "PREFERENCES" }],
+    }),
+    resendEmailVerification: builder.mutation<{ message: string }, void>({
+      query: () => ({ url: "email/verification-notification", method: "POST" }),
     }),
     updateEmployee: builder.mutation<
       Employee,
@@ -499,6 +517,10 @@ export const adminApi = createApi({
       }),
       providesTags: [{ type: "DailyTask", id: "LIST" }],
     }),
+    getDailyTasksRange: builder.query<ResourceResponse<DailyTask[]>, { from: string; to: string }>({
+      query: (params) => ({ url: "v1/daily-tasks/range", params }),
+      providesTags: [{ type: "DailyTask", id: "LIST" }],
+    }),
     createDailyTask: builder.mutation<DailyTask, DailyTaskInput>({
       query: (body) => ({
         url: "v1/daily-tasks",
@@ -541,6 +563,17 @@ export const adminApi = createApi({
     getMyAssignedTasks: builder.query<ResourceResponse<AssignedTask[]>, void>({
       query: () => "v1/employee/assigned-tasks",
       providesTags: [{ type: "AssignedTask", id: "MINE" }],
+    }),
+    getMySkills: builder.query<ResourceResponse<string[]>, void>({
+      query: () => "v1/employee/skills",
+      providesTags: [{ type: "EmployeeSkills", id: "MINE" }],
+    }),
+    updateMySkills: builder.mutation<ResourceResponse<string[]>, string[]>({
+      query: (skills) => ({ url: "v1/employee/skills", method: "PUT", body: { skills } }),
+      invalidatesTags: [{ type: "EmployeeSkills", id: "MINE" }],
+    }),
+    getMissionSuggestions: builder.mutation<ResourceResponse<MissionSuggestion[]>, { skills: string[]; date?: string }>({
+      query: (body) => ({ url: "v1/admin/mission-suggestions", method: "POST", body }),
     }),
     updateAssignedTask: builder.mutation<AssignedTask, { uuid: string; completed: boolean }>({
       query: ({ uuid, completed }) => ({ url: `v1/employee/assigned-tasks/${encodeURIComponent(uuid)}`, method: "PATCH", body: { completed } }),
@@ -713,12 +746,16 @@ export const {
   useGetAdminAttendancesQuery,
   useGetMyAttendancesQuery,
   useGetDailyTasksQuery,
+  useGetDailyTasksRangeQuery,
   useCreateDailyTaskMutation,
   useUpdateDailyTaskMutation,
   useDeleteDailyTaskMutation,
   useGetAdminAssignedTasksQuery,
   useAssignEmployeeTaskMutation,
   useGetMyAssignedTasksQuery,
+  useGetMySkillsQuery,
+  useUpdateMySkillsMutation,
+  useGetMissionSuggestionsMutation,
   useUpdateAssignedTaskMutation,
   useSendEmployeeMessageMutation,
   useGetMyEmployeeMessagesQuery,
@@ -732,4 +769,8 @@ export const {
   useGetNotificationsQuery,
   useMarkNotificationReadMutation,
   useChangePasswordMutation,
+  useUpdateMyProfileMutation,
+  useGetNotificationPreferencesQuery,
+  useUpdateNotificationPreferencesMutation,
+  useResendEmailVerificationMutation,
 } = adminApi;

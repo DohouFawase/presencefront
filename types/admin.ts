@@ -288,6 +288,24 @@ export interface AssignedTaskInput {
   due_date?: string;
 }
 
+export interface MissionSuggestion {
+  uuid: string;
+  name: string;
+  last_name: string;
+  job_title: string | null;
+  skills: string[];
+  matching_skills: string[];
+  match_score: number;
+  open_missions_count: number;
+  on_leave: boolean;
+}
+
+export interface NotificationPreferences {
+  missingAttendance: boolean;
+  lateArrivals: boolean;
+  leaveRequests: boolean;
+}
+
 export interface EmployeeMessageInput {
   employee_id: string;
   subject: string;
