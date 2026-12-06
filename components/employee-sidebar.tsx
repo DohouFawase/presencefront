@@ -12,6 +12,7 @@ import {
   ListTodo,
   LogOut,
   Mail,
+  Banknote,
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -50,6 +51,8 @@ const sections = [
   { href: "/employee/dashboard/agenda", label: "Mon agenda", icon: CalendarRange },
   { href: "/employee/dashboard/messages", label: "Messages privés", icon: Mail },
   { href: "/employee/dashboard/notifications", label: "Notifications", icon: Bell },
+  { href: "/employee/dashboard/payroll", label: "Ma paie", icon: Banknote },
+  { href: "/employee/dashboard/hr-requests", label: "Mes demandes RH", icon: UserRound },
   { href: "/employee/dashboard/attendance", label: "Mes pointages", icon: Clock3 },
   { href: "/employee/dashboard/leaves", label: "Congés et absences", icon: CalendarDays },
   { href: "/employee/dashboard/profile", label: "Mon compte", icon: UserRound },

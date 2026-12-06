@@ -70,8 +70,18 @@ function notificationTypeLabel(notification: {
         : notification.data.status === "rejected"
           ? "Demande de congé refusée"
           : "Demande de congé mise à jour";
+    case "hr_request_submitted":
+      return "Nouvelle demande RH";
+    case "hr_request_reviewed":
+      return "Demande RH examinée";
     case "birthday_greeting":
       return "Anniversaire";
+    case "payroll_payment_delayed":
+      return "Salaire reporté";
+    case "payroll_payment_scheduled":
+      return "Date de paie confirmée";
+    case "payroll_payment_paid":
+      return "Salaire marqué comme payé";
     default:
       return "Autre notification";
   }
@@ -137,7 +147,7 @@ export default function NotificationsPage() {
               </label>
               <label className="grid gap-1.5 text-sm font-medium">Catégorie
                 <select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
-                  <option value="">Toutes les catégories</option><option value="employee_absence">Absence confirmée</option><option value="late_arrival">Retard de pointage</option><option value="leave_request_submitted">Demande de congé reçue</option><option value="leave_request_reviewed">Demande de congé mise à jour</option><option value="birthday_greeting">Anniversaire</option>
+                  <option value="">Toutes les catégories</option><option value="employee_absence">Absence confirmée</option><option value="late_arrival">Retard de pointage</option><option value="leave_request_submitted">Demande de congé reçue</option><option value="leave_request_reviewed">Demande de congé mise à jour</option><option value="hr_request_submitted">Demande RH reçue</option><option value="hr_request_reviewed">Demande RH examinée</option><option value="birthday_greeting">Anniversaire</option><option value="payroll_payment_scheduled">Date de paie confirmée</option><option value="payroll_payment_delayed">Salaire reporté</option><option value="payroll_payment_paid">Salaire payé</option>
                 </select>
               </label>
             </div>

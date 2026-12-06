@@ -11,8 +11,12 @@ import { useGetNotificationsQuery, useMarkNotificationReadMutation } from "@/ser
 function labelFor(type: string) {
   switch (type) {
     case "birthday_greeting": return "Anniversaire";
+    case "payroll_payment_delayed": return "Salaire reporté";
+    case "payroll_payment_scheduled": return "Date de paie confirmée";
+    case "payroll_payment_paid": return "Paie";
     case "leave_request_reviewed": return "Demande de congé";
     case "leave_request_submitted": return "Demande de congé";
+    case "hr_request_reviewed": return "Réponse à une demande RH";
     case "late_arrival": return "Retard de pointage";
     case "employee_absence": return "Pointage manquant";
     default: return "Notification";

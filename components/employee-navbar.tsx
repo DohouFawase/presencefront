@@ -17,6 +17,8 @@ export function EmployeeNavbar() {
     "/employee/dashboard/tasks": "Ma journée",
     "/employee/dashboard/agenda": "Mon agenda",
     "/employee/dashboard/notifications": "Notifications",
+    "/employee/dashboard/payroll": "Ma paie",
+    "/employee/dashboard/hr-requests": "Mes demandes RH",
     "/employee/dashboard/attendance": "Mes pointages",
     "/employee/dashboard/leaves": "Congés et absences",
     "/employee/dashboard/profile": "Mon compte",

@@ -26,6 +26,10 @@ import type {
   Employee,
   EmployeeFilters,
   EmployeeLifecycleTask,
+  EmployeeHrRequest,
+  EmployeeHrRequestFilters,
+  EmployeeHrRequestInput,
+  EmployeeHrRequestReviewInput,
   EmployeeCreationResponse,
   EmployeeMessage,
   EmployeeMessageInput,
@@ -38,6 +42,11 @@ import type {
   NotificationFilters,
   PaginatedResponse,
   PayrollEstimate,
+  PayrollPayment,
+  PayrollPaymentFilters,
+  PayrollPaymentRunInput,
+  PayrollPaymentRunResult,
+  PayrollDelayInput,
   ResourceResponse,
   WorkSchedule,
   WorkSchedulePlan,
@@ -127,8 +136,10 @@ export const adminApi = createApi({
     "Department",
     "ScheduleTemplate",
     "Payroll",
+    "PayrollPayment",
     "HrAudit",
     "HrCalendar",
+    "HrRequest",
     "EmployeeSkills",
   ],
   endpoints: (builder) => ({
@@ -166,6 +177,22 @@ export const adminApi = createApi({
     getEmployeeLifecycleTasks: builder.query<ResourceResponse<EmployeeLifecycleTask[]>, string>({
       query: (uuid) => `v1/admin/users/${encodeURIComponent(uuid)}/lifecycle-tasks`,
       providesTags: (_result, _error, uuid) => [{ type: "HrAudit", id: `LIFECYCLE-${uuid}` }],
+    }),
+    getMyEmployeeHrRequests: builder.query<PaginatedResponse<EmployeeHrRequest>, number>({
+      query: (page) => ({ url: "v1/employee/hr-requests", params: { page } }),
+      providesTags: [{ type: "HrRequest", id: "MINE" }],
+    }),
+    createEmployeeHrRequest: builder.mutation<ResourceResponse<EmployeeHrRequest>, EmployeeHrRequestInput>({
+      query: (body) => ({ url: "v1/employee/hr-requests", method: "POST", body }),
+      invalidatesTags: [{ type: "HrRequest", id: "MINE" }, { type: "HrRequest", id: "ADMIN_LIST" }, { type: "Notification", id: "LIST" }],
+    }),
+    getAdminEmployeeHrRequests: builder.query<PaginatedResponse<EmployeeHrRequest>, EmployeeHrRequestFilters>({
+      query: ({ page, ...filters }) => ({ url: "v1/admin/hr-requests", params: { page, ...filters } }),
+      providesTags: [{ type: "HrRequest", id: "ADMIN_LIST" }],
+    }),
+    reviewEmployeeHrRequest: builder.mutation<ResourceResponse<EmployeeHrRequest>, EmployeeHrRequestReviewInput>({
+      query: ({ uuid, ...body }) => ({ url: `v1/admin/hr-requests/${encodeURIComponent(uuid)}/review`, method: "PATCH", body }),
+      invalidatesTags: [{ type: "HrRequest", id: "MINE" }, { type: "HrRequest", id: "ADMIN_LIST" }, { type: "Notification", id: "LIST" }, { type: "Employee", id: "LIST" }, { type: "Payroll", id: "ESTIMATE" }],
     }),
     createEmployeeLifecycleTask: builder.mutation<EmployeeLifecycleTask, { employeeUuid: string; phase: EmployeeLifecycleTask["phase"]; title: string }>({
       query: ({ employeeUuid, ...body }) => ({ url: `v1/admin/users/${encodeURIComponent(employeeUuid)}/lifecycle-tasks`, method: "POST", body }),
@@ -437,6 +464,30 @@ export const adminApi = createApi({
     getEmployeeCompensation: builder.query<ResourceResponse<Array<{ uuid: string; monthly_amount: string; currency: string; effective_from: string; effective_until: string | null }>>, string>({
       query: (uuid) => `v1/admin/users/${encodeURIComponent(uuid)}/compensation`,
       providesTags: (_result, _error, uuid) => [{ type: "Payroll", id: uuid }],
+    }),
+    getPayrollPayments: builder.query<PaginatedResponse<PayrollPayment>, PayrollPaymentFilters>({
+      query: ({ month, ...filters }) => ({ url: "v1/admin/payroll/payments", params: { month, ...filters } }),
+      providesTags: [{ type: "PayrollPayment", id: "LIST" }],
+    }),
+    generatePayrollPayments: builder.mutation<ResourceResponse<PayrollPaymentRunResult>, PayrollPaymentRunInput>({
+      query: (body) => ({ url: "v1/admin/payroll/payments/generate", method: "POST", body }),
+      invalidatesTags: [{ type: "PayrollPayment", id: "LIST" }],
+    }),
+    delayPayrollPayment: builder.mutation<ResourceResponse<PayrollPayment>, PayrollDelayInput>({
+      query: ({ uuid, ...body }) => ({ url: `v1/admin/payroll/payments/${encodeURIComponent(uuid)}/delay`, method: "PATCH", body }),
+      invalidatesTags: [{ type: "PayrollPayment", id: "LIST" }, { type: "Notification", id: "LIST" }],
+    }),
+    approvePayrollPayment: builder.mutation<ResourceResponse<PayrollPayment>, string>({
+      query: (uuid) => ({ url: `v1/admin/payroll/payments/${encodeURIComponent(uuid)}/approve`, method: "PATCH" }),
+      invalidatesTags: [{ type: "PayrollPayment", id: "LIST" }, { type: "Notification", id: "LIST" }],
+    }),
+    markPayrollPaymentPaid: builder.mutation<ResourceResponse<PayrollPayment>, string>({
+      query: (uuid) => ({ url: `v1/admin/payroll/payments/${encodeURIComponent(uuid)}/paid`, method: "PATCH" }),
+      invalidatesTags: [{ type: "PayrollPayment", id: "LIST" }, { type: "Notification", id: "LIST" }],
+    }),
+    getMyPayrollPayments: builder.query<PaginatedResponse<PayrollPayment>, number>({
+      query: (page) => ({ url: "v1/employee/payroll/payments", params: { page } }),
+      providesTags: [{ type: "PayrollPayment", id: "MINE" }],
     }),
     setEmployeeCompensation: builder.mutation<unknown, { uuid: string; monthly_amount: number; currency: string; effective_from: string; effective_until?: string | null }>({
       query: ({ uuid, ...body }) => ({ url: `v1/admin/users/${encodeURIComponent(uuid)}/compensation`, method: "POST", body }),
@@ -711,6 +762,10 @@ export const {
   useGetHrAuditLogsQuery,
   useGetHrCalendarQuery,
   useGetEmployeeLifecycleTasksQuery,
+  useGetMyEmployeeHrRequestsQuery,
+  useCreateEmployeeHrRequestMutation,
+  useGetAdminEmployeeHrRequestsQuery,
+  useReviewEmployeeHrRequestMutation,
   useCreateEmployeeLifecycleTaskMutation,
   useUpdateEmployeeLifecycleTaskMutation,
   useDeleteEmployeeLifecycleTaskMutation,
@@ -737,6 +792,12 @@ export const {
   useDeleteScheduleTemplateMutation,
   useApplyScheduleTemplateMutation,
   useGetPayrollEstimateQuery,
+  useGetPayrollPaymentsQuery,
+  useGeneratePayrollPaymentsMutation,
+  useDelayPayrollPaymentMutation,
+  useApprovePayrollPaymentMutation,
+  useMarkPayrollPaymentPaidMutation,
+  useGetMyPayrollPaymentsQuery,
   useGetEmployeeCompensationQuery,
   useSetEmployeeCompensationMutation,
   useGetMyWorkSchedulesQuery,

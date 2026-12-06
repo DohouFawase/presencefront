@@ -103,6 +103,11 @@ const routeDetails = {
     href: "/admin/dashboard/hr-calendar",
     icon: CalendarRange,
   },
+  hrRequests: {
+    label: "Demandes RH",
+    href: "/admin/dashboard/hr-requests",
+    icon: UsersRound,
+  },
   notifications: {
     label: "Notifications",
     href: "/admin/dashboard/notifications",
@@ -134,7 +139,7 @@ export function AdminSidebar() {
   const dispatch = useAppDispatch();
   const { user, status } = useAppSelector((state) => state.auth);
   const isHr = user?.role === "hr";
-  const hrRoutes: SidebarRouteId[] = ["dashboard", "employees", "departments", "schedules", "scheduleTemplates", "payroll", "leaves", "hrHistory", "hrCalendar"];
+  const hrRoutes: SidebarRouteId[] = ["dashboard", "employees", "departments", "schedules", "scheduleTemplates", "payroll", "leaves", "hrRequests", "hrHistory", "hrCalendar"];
   const displayName =
     [user?.name, user?.last_name].filter(Boolean).join(" ") ||
     "Administrateur";

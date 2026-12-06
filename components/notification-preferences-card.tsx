@@ -15,13 +15,15 @@ const options: { id: keyof NotificationPreferences; label: string; description: 
   { id: "lateArrivals", label: "Arrivées en retard", description: "Alertes lorsqu’un employé pointe après la marge autorisée." },
   { id: "leaveRequests", label: "Demandes de congé", description: "Notifications à la soumission ou à la décision sur une demande." },
   { id: "birthdayGreetings", label: "Messages d’anniversaire", description: "Recevoir un message de vœux le jour de votre anniversaire." },
+  { id: "salaryUpdates", label: "Informations sur le salaire", description: "Recevoir les notifications privées concernant le statut ou le report de votre salaire." },
+  { id: "hrRequests", label: "Demandes RH", description: "Recevoir les confirmations et décisions liées à vos demandes RH." },
 ];
 
 export function NotificationPreferencesCard() {
   const { data, isLoading, error } = useGetNotificationPreferencesQuery();
   const [savePreferences, { isLoading: isSaving }] = useUpdateNotificationPreferencesMutation();
   const [draft, setDraft] = useState<NotificationPreferences | null>(null);
-  const preferences = draft ?? data?.data ?? { missingAttendance: true, lateArrivals: true, leaveRequests: true, birthdayGreetings: true };
+  const preferences = draft ?? data?.data ?? { missingAttendance: true, lateArrivals: true, leaveRequests: true, birthdayGreetings: true, salaryUpdates: true, hrRequests: true };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

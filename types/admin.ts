@@ -105,6 +105,55 @@ export interface PayrollEstimate {
   summary: { employees_count: number; with_compensation: number };
 }
 
+export interface PayrollPayment {
+  uuid: string;
+  employee_id: string;
+  created_by?: string | null;
+  created_by_name?: string | null;
+  approved_by?: string | null;
+  approved_by_name?: string | null;
+  approval_status: "pending" | "approved";
+  approved_at: string | null;
+  employee?: { uuid: string; name: string; last_name: string; department: string | null };
+  period: string;
+  amount: string;
+  currency: string;
+  scheduled_on: string;
+  expected_on: string;
+  status: "scheduled" | "delayed" | "paid";
+  employee_message: string | null;
+  internal_reason?: string | null;
+  delay_notified_at: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+export interface PayrollPaymentFilters {
+  month: string;
+  department_id?: string;
+  status?: PayrollPayment["status"];
+}
+
+export interface PayrollPaymentRunInput {
+  month: string;
+  scheduled_on: string;
+}
+
+export interface PayrollPaymentRunResult {
+  month: string;
+  scheduled_on: string;
+  created: number;
+  already_existing: number;
+  missing_salary: number;
+}
+
+export interface PayrollDelayInput {
+  uuid: string;
+  expected_on: string;
+  employee_message: string;
+  internal_reason: string;
+}
+
 export interface AdminPersonSummary {
   uuid: string;
   name: string;
@@ -305,6 +354,50 @@ export interface NotificationPreferences {
   lateArrivals: boolean;
   leaveRequests: boolean;
   birthdayGreetings: boolean;
+  salaryUpdates: boolean;
+  hrRequests: boolean;
+}
+
+export type EmployeeHrRequestType = "resignation" | "salary_increase" | "other";
+export type EmployeeHrRequestStatus = "pending" | "approved" | "rejected";
+
+export interface EmployeeHrRequest {
+  uuid: string;
+  employee_id: string;
+  employee?: { uuid: string; name: string; last_name: string; email: string; department: string | null };
+  type: EmployeeHrRequestType;
+  reason: string;
+  requested_effective_date: string | null;
+  requested_monthly_amount: string | null;
+  status: EmployeeHrRequestStatus;
+  review_response: string | null;
+  approved_monthly_amount: string | null;
+  approved_effective_date: string | null;
+  reviewer_name: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
+export interface EmployeeHrRequestInput {
+  type: EmployeeHrRequestType;
+  reason: string;
+  requested_effective_date?: string;
+  requested_monthly_amount?: number;
+}
+
+export interface EmployeeHrRequestFilters {
+  page: number;
+  status?: EmployeeHrRequestStatus;
+  type?: EmployeeHrRequestType;
+  search?: string;
+}
+
+export interface EmployeeHrRequestReviewInput {
+  uuid: string;
+  status: "approved" | "rejected";
+  review_response: string;
+  approved_monthly_amount?: number;
+  approved_effective_date?: string;
 }
 
 export interface EmployeeMessageInput {

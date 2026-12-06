@@ -12,7 +12,8 @@ export type SidebarRouteId =
   | "scheduleTemplates"
   | "payroll"
   | "hrHistory"
-  | "hrCalendar";
+  | "hrCalendar"
+  | "hrRequests";
 
 export interface SidebarNavigationGroup {
   id: string;
