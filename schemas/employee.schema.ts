@@ -11,6 +11,13 @@ export const employeeSchema = z.object({
     .trim()
     .min(2, "Saisissez le nom de famille de l’employé.")
     .max(255, "Le nom ne peut pas dépasser 255 caractères."),
+  job_title: z.string().trim().min(2, "Saisissez le poste occupé.").max(255),
+  hired_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Saisissez une date d’embauche valide.").refine((value) => {
+    const today = new Date();
+    const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const date = new Date(`${value}T00:00:00Z`);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value && value <= localToday;
+  }, "La date d’embauche ne peut pas être dans le futur."),
   email: z
     .string()
     .trim()
@@ -40,11 +47,15 @@ export const employeeSchema = z.object({
     .max(5)
     .refine((days) => new Set(days).size === days.length, "Un même jour ne peut être sélectionné qu’une seule fois."),
   work_site_id: z.string().uuid("Sélectionnez le site de travail."),
+  department_id: z.union([z.string().uuid(), z.literal("")]).optional(),
 });
 
 export const employeeEditSchema = employeeSchema.omit({
   work_site_id: true,
   workdays: true,
+}).extend({
+  job_title: z.string().trim().max(255, "Le poste ne peut pas dépasser 255 caractères."),
+  hired_at: z.union([employeeSchema.shape.hired_at, z.literal("")]),
 });
 
 export type EmployeeFormValues = z.infer<typeof employeeSchema>;

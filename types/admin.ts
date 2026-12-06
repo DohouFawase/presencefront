@@ -14,12 +14,152 @@ export interface WorkSite {
   schedules_count?: number;
 }
 
+export interface Department {
+  uuid: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  employees_count?: number;
+}
+
+export interface DepartmentInput {
+  name: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface WorkScheduleTemplate {
+  uuid: string;
+  name: string;
+  description: string | null;
+  work_site_id: string;
+  work_site?: { uuid: string; name: string };
+  weekdays: number[];
+  start_time: string;
+  end_time: string;
+  grace_period_minutes: number;
+  is_active: boolean;
+}
+
+export interface WorkScheduleTemplateInput {
+  name: string;
+  description?: string | null;
+  work_site_id: string;
+  weekdays: number[];
+  start_time: string;
+  end_time: string;
+  grace_period_minutes: number;
+  is_active?: boolean;
+}
+
+export interface EmployeeLifecycleTask {
+  uuid: string;
+  employee_id: string;
+  phase: "onboarding" | "offboarding";
+  title: string;
+  completed_at: string | null;
+  completed_by: string | null;
+  completed_by_name?: string | null;
+  created_at: string | null;
+}
+
+export interface HrAuditLog {
+  uuid: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  created_at: string;
+  actor?: { uuid: string | null; name: string } | null;
+  employee?: { uuid: string | null; name: string } | null;
+}
+
+export interface HrCalendarEvent {
+  id: string;
+  kind: "leave" | "hire";
+  title: string;
+  start_date: string;
+  end_date: string;
+  status: "pending" | "approved" | null;
+  employee_id: string;
+  employee_name: string;
+  job_title: string | null;
+}
+
+export interface PayrollEstimateRow {
+  employee_id: string;
+  employee_name: string;
+  department: string | null;
+  monthly_gross: string | null;
+  currency: string | null;
+  net_amount: null;
+  calculation_status: "gross_only" | "missing_compensation";
+  note: string;
+}
+
+export interface PayrollEstimate {
+  period: { month: string; from: string; to: string };
+  mode: "fixed_monthly_gross_no_deductions";
+  employees: PayrollEstimateRow[];
+  summary: { employees_count: number; with_compensation: number };
+}
+
+export interface PayrollPayment {
+  uuid: string;
+  employee_id: string;
+  created_by?: string | null;
+  created_by_name?: string | null;
+  approved_by?: string | null;
+  approved_by_name?: string | null;
+  approval_status: "pending" | "approved";
+  approved_at: string | null;
+  employee?: { uuid: string; name: string; last_name: string; department: string | null };
+  period: string;
+  amount: string;
+  currency: string;
+  scheduled_on: string;
+  expected_on: string;
+  status: "scheduled" | "delayed" | "paid";
+  employee_message: string | null;
+  internal_reason?: string | null;
+  delay_notified_at: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+export interface PayrollPaymentFilters {
+  month: string;
+  department_id?: string;
+  status?: PayrollPayment["status"];
+}
+
+export interface PayrollPaymentRunInput {
+  month: string;
+  scheduled_on: string;
+}
+
+export interface PayrollPaymentRunResult {
+  month: string;
+  scheduled_on: string;
+  created: number;
+  already_existing: number;
+  missing_salary: number;
+}
+
+export interface PayrollDelayInput {
+  uuid: string;
+  expected_on: string;
+  employee_message: string;
+  internal_reason: string;
+}
+
 export interface AdminPersonSummary {
   uuid: string;
   name: string;
   last_name?: string | null;
   email?: string;
-  role?: "admin" | "employee";
+  role?: "admin" | "hr" | "employee";
 }
 
 export interface WorkSchedule {
@@ -61,6 +201,7 @@ export interface EmployeeFilters {
   page: number;
   search?: string;
   status?: "active" | "inactive";
+  department_id?: string;
 }
 
 export interface WorkSiteFilters {
@@ -196,6 +337,69 @@ export interface AssignedTaskInput {
   due_date?: string;
 }
 
+export interface MissionSuggestion {
+  uuid: string;
+  name: string;
+  last_name: string;
+  job_title: string | null;
+  skills: string[];
+  matching_skills: string[];
+  match_score: number;
+  open_missions_count: number;
+  on_leave: boolean;
+}
+
+export interface NotificationPreferences {
+  missingAttendance: boolean;
+  lateArrivals: boolean;
+  leaveRequests: boolean;
+  birthdayGreetings: boolean;
+  salaryUpdates: boolean;
+  hrRequests: boolean;
+}
+
+export type EmployeeHrRequestType = "resignation" | "salary_increase" | "other";
+export type EmployeeHrRequestStatus = "pending" | "approved" | "rejected";
+
+export interface EmployeeHrRequest {
+  uuid: string;
+  employee_id: string;
+  employee?: { uuid: string; name: string; last_name: string; email: string; department: string | null };
+  type: EmployeeHrRequestType;
+  reason: string;
+  requested_effective_date: string | null;
+  requested_monthly_amount: string | null;
+  status: EmployeeHrRequestStatus;
+  review_response: string | null;
+  approved_monthly_amount: string | null;
+  approved_effective_date: string | null;
+  reviewer_name: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
+export interface EmployeeHrRequestInput {
+  type: EmployeeHrRequestType;
+  reason: string;
+  requested_effective_date?: string;
+  requested_monthly_amount?: number;
+}
+
+export interface EmployeeHrRequestFilters {
+  page: number;
+  status?: EmployeeHrRequestStatus;
+  type?: EmployeeHrRequestType;
+  search?: string;
+}
+
+export interface EmployeeHrRequestReviewInput {
+  uuid: string;
+  status: "approved" | "rejected";
+  review_response: string;
+  approved_monthly_amount?: number;
+  approved_effective_date?: string;
+}
+
 export interface EmployeeMessageInput {
   employee_id: string;
   subject: string;
@@ -228,6 +432,7 @@ export interface AttendanceReportFilters {
   to: string;
   user_id?: string;
   work_site_id?: string;
+  department_id?: string;
 }
 
 export interface AttendanceReportEmployee {
@@ -265,6 +470,7 @@ export interface AttendanceReport {
 export interface AttendanceReportFilterOptions {
   employees: Array<AdminPersonSummary & { is_active: boolean }>;
   work_sites: Array<Pick<WorkSite, "uuid" | "name"> & { is_active: boolean }>;
+  departments: Array<{ uuid: string; name: string }>;
 }
 
 export interface PaginationMeta {
@@ -297,6 +503,7 @@ export interface EmployeeInput {
   address: string;
   birth_date: string;
   work_site_id: string;
+  department_id?: string | null;
 }
 
 export interface EmployeeCreationResponse extends ResourceResponse<Employee> {

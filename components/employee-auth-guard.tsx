@@ -50,7 +50,7 @@ export function EmployeeAuthGuard({ children }: { children: ReactNode }) {
     }
 
     if (user?.role !== "employee") {
-      if (user?.role === "admin") {
+      if (user?.role === "admin" || user?.role === "hr") {
         router.replace("/admin/dashboard");
       } else {
         dispatch(clearAuth());

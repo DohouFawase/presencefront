@@ -51,7 +51,7 @@ export function AdminAuthGuard({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (user?.role !== "admin") {
+    if (user?.role !== "admin" && user?.role !== "hr") {
       if (user?.role === "employee") {
         router.replace("/employee/dashboard");
       } else {
@@ -60,6 +60,30 @@ export function AdminAuthGuard({ children }: { children: ReactNode }) {
       }
 
       return;
+    }
+
+    if (user.role === "hr") {
+      const allowed = [
+        "/admin/dashboard",
+        "/admin/dashboard/employees",
+        "/admin/dashboard/departments",
+        "/admin/dashboard/payroll",
+        "/admin/dashboard/leaves",
+        "/admin/dashboard/schedules",
+        "/admin/dashboard/schedule-templates",
+        "/admin/dashboard/profile",
+        "/admin/dashboard/hr-history",
+        "/admin/dashboard/hr-calendar",
+      ];
+      const isAllowed = allowed.some((path) =>
+        path === "/admin/dashboard"
+          ? window.location.pathname === path
+          : window.location.pathname === path || window.location.pathname.startsWith(`${path}/`),
+      );
+      if (!isAllowed) {
+        router.replace("/admin/dashboard");
+        return;
+      }
     }
 
     if (expiresAt === null) {
@@ -89,7 +113,7 @@ export function AdminAuthGuard({ children }: { children: ReactNode }) {
     user,
   ]);
 
-  if (!isRehydrated || status !== "authenticated" || user?.role !== "admin") {
+  if (!isRehydrated || status !== "authenticated" || (user?.role !== "admin" && user?.role !== "hr")) {
     return (
       <main
         className="flex min-h-svh items-center justify-center bg-muted/40 p-6 text-sm text-muted-foreground"

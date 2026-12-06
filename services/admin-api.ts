@@ -19,10 +19,17 @@ import type {
   Attendance,
   ChangePasswordInput,
   CreatedEmployee,
+  Department,
+  DepartmentInput,
   DailyTask,
   DailyTaskInput,
   Employee,
   EmployeeFilters,
+  EmployeeLifecycleTask,
+  EmployeeHrRequest,
+  EmployeeHrRequestFilters,
+  EmployeeHrRequestInput,
+  EmployeeHrRequestReviewInput,
   EmployeeCreationResponse,
   EmployeeMessage,
   EmployeeMessageInput,
@@ -30,17 +37,29 @@ import type {
   LeaveRequest,
   LeaveRequestFilters,
   LeaveRequestInput,
+  MissionSuggestion,
+  NotificationPreferences,
   NotificationFilters,
   PaginatedResponse,
+  PayrollEstimate,
+  PayrollPayment,
+  PayrollPaymentFilters,
+  PayrollPaymentRunInput,
+  PayrollPaymentRunResult,
+  PayrollDelayInput,
   ResourceResponse,
   WorkSchedule,
   WorkSchedulePlan,
   WorkSchedulePlanFilters,
   WorkSchedulePlanInput,
+  WorkScheduleTemplate,
+  WorkScheduleTemplateInput,
   WorkScheduleInput,
   WorkSite,
   WorkSiteFilters,
   WorkSiteInput,
+  HrAuditLog,
+  HrCalendarEvent,
 } from "@/types/admin";
 
 const rawBaseQuery = fetchBaseQuery({
@@ -62,9 +81,15 @@ const baseQueryWithSession: BaseQueryFn<
     typeof args === "string" ? "GET" : (args.method ?? "GET").toUpperCase();
   const isReadRequest = method === "GET" || method === "HEAD";
   const maxAttempts = isReadRequest ? 3 : 1;
+  const role = (api.getState() as { auth?: { user?: { role?: string } } }).auth?.user?.role;
+  const requestArgs = role === "hr"
+    ? typeof args === "string"
+      ? args.replace(/^v1\/admin\//, "v1/hr/")
+      : { ...args, url: args.url.replace(/^v1\/admin\//, "v1/hr/") }
+    : args;
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    const result = await rawBaseQuery(args, api, extraOptions);
+    const result = await rawBaseQuery(requestArgs, api, extraOptions);
 
     if (result.error?.status === 401) {
       api.dispatch(clearAuth());
@@ -108,6 +133,14 @@ export const adminApi = createApi({
     "AssignedTask",
     "EmployeeMessage",
     "Report",
+    "Department",
+    "ScheduleTemplate",
+    "Payroll",
+    "PayrollPayment",
+    "HrAudit",
+    "HrCalendar",
+    "HrRequest",
+    "EmployeeSkills",
   ],
   endpoints: (builder) => ({
     getEmployees: builder.query<PaginatedResponse<Employee>, number | EmployeeFilters>({
@@ -129,6 +162,70 @@ export const adminApi = createApi({
             ]
           : [{ type: "Employee", id: "LIST" }],
     }),
+    getHrUsers: builder.query<PaginatedResponse<Employee>, void>({
+      query: () => "v1/admin/hr-users",
+      providesTags: [{ type: "Employee", id: "HR-LIST" }],
+    }),
+    getHrAuditLogs: builder.query<PaginatedResponse<HrAuditLog>, { page: number; employee_id?: string }>({
+      query: ({ page, ...filters }) => ({ url: "v1/admin/hr-audit-logs", params: { page, ...filters } }),
+      providesTags: [{ type: "HrAudit", id: "LIST" }],
+    }),
+    getHrCalendar: builder.query<ResourceResponse<HrCalendarEvent[]>, { from: string; to: string }>({
+      query: (params) => ({ url: "v1/admin/hr-calendar", params }),
+      providesTags: [{ type: "HrCalendar", id: "RANGE" }],
+    }),
+    getEmployeeLifecycleTasks: builder.query<ResourceResponse<EmployeeLifecycleTask[]>, string>({
+      query: (uuid) => `v1/admin/users/${encodeURIComponent(uuid)}/lifecycle-tasks`,
+      providesTags: (_result, _error, uuid) => [{ type: "HrAudit", id: `LIFECYCLE-${uuid}` }],
+    }),
+    getMyEmployeeHrRequests: builder.query<PaginatedResponse<EmployeeHrRequest>, number>({
+      query: (page) => ({ url: "v1/employee/hr-requests", params: { page } }),
+      providesTags: [{ type: "HrRequest", id: "MINE" }],
+    }),
+    createEmployeeHrRequest: builder.mutation<ResourceResponse<EmployeeHrRequest>, EmployeeHrRequestInput>({
+      query: (body) => ({ url: "v1/employee/hr-requests", method: "POST", body }),
+      invalidatesTags: [{ type: "HrRequest", id: "MINE" }, { type: "HrRequest", id: "ADMIN_LIST" }, { type: "Notification", id: "LIST" }],
+    }),
+    getAdminEmployeeHrRequests: builder.query<PaginatedResponse<EmployeeHrRequest>, EmployeeHrRequestFilters>({
+      query: ({ page, ...filters }) => ({ url: "v1/admin/hr-requests", params: { page, ...filters } }),
+      providesTags: [{ type: "HrRequest", id: "ADMIN_LIST" }],
+    }),
+    reviewEmployeeHrRequest: builder.mutation<ResourceResponse<EmployeeHrRequest>, EmployeeHrRequestReviewInput>({
+      query: ({ uuid, ...body }) => ({ url: `v1/admin/hr-requests/${encodeURIComponent(uuid)}/review`, method: "PATCH", body }),
+      invalidatesTags: [{ type: "HrRequest", id: "MINE" }, { type: "HrRequest", id: "ADMIN_LIST" }, { type: "Notification", id: "LIST" }, { type: "Employee", id: "LIST" }, { type: "Payroll", id: "ESTIMATE" }],
+    }),
+    createEmployeeLifecycleTask: builder.mutation<EmployeeLifecycleTask, { employeeUuid: string; phase: EmployeeLifecycleTask["phase"]; title: string }>({
+      query: ({ employeeUuid, ...body }) => ({ url: `v1/admin/users/${encodeURIComponent(employeeUuid)}/lifecycle-tasks`, method: "POST", body }),
+      transformResponse: (response: ResourceResponse<EmployeeLifecycleTask>) => response.data,
+      invalidatesTags: (_result, _error, { employeeUuid }) => [{ type: "HrAudit", id: `LIFECYCLE-${employeeUuid}` }, { type: "HrAudit", id: "LIST" }],
+    }),
+    updateEmployeeLifecycleTask: builder.mutation<EmployeeLifecycleTask, { uuid: string; completed: boolean; employeeUuid: string }>({
+      query: ({ uuid, completed }) => ({ url: `v1/admin/lifecycle-tasks/${encodeURIComponent(uuid)}`, method: "PATCH", body: { completed } }),
+      transformResponse: (response: ResourceResponse<EmployeeLifecycleTask>) => response.data,
+      invalidatesTags: (_result, _error, { employeeUuid }) => [{ type: "HrAudit", id: `LIFECYCLE-${employeeUuid}` }, { type: "HrAudit", id: "LIST" }],
+    }),
+    deleteEmployeeLifecycleTask: builder.mutation<void, { uuid: string; employeeUuid: string }>({
+      query: ({ uuid }) => ({ url: `v1/admin/lifecycle-tasks/${encodeURIComponent(uuid)}`, method: "DELETE" }),
+      invalidatesTags: (_result, _error, { employeeUuid }) => [{ type: "HrAudit", id: `LIFECYCLE-${employeeUuid}` }, { type: "HrAudit", id: "LIST" }],
+    }),
+    getDepartments: builder.query<PaginatedResponse<Department>, { page: number; search?: string; status?: "active" | "inactive" }>({
+      query: ({ page, ...filters }) => ({ url: "v1/admin/departments", params: { page, ...filters } }),
+      providesTags: [{ type: "Department", id: "LIST" }],
+    }),
+    createDepartment: builder.mutation<Department, DepartmentInput>({
+      query: (body) => ({ url: "v1/admin/departments", method: "POST", body }),
+      transformResponse: (response: ResourceResponse<Department>) => response.data,
+      invalidatesTags: [{ type: "Department", id: "LIST" }],
+    }),
+    updateDepartment: builder.mutation<Department, { uuid: string; changes: Partial<DepartmentInput> }>({
+      query: ({ uuid, changes }) => ({ url: `v1/admin/departments/${encodeURIComponent(uuid)}`, method: "PATCH", body: changes }),
+      transformResponse: (response: ResourceResponse<Department>) => response.data,
+      invalidatesTags: [{ type: "Department", id: "LIST" }, { type: "Employee", id: "LIST" }],
+    }),
+    deleteDepartment: builder.mutation<void, string>({
+      query: (uuid) => ({ url: `v1/admin/departments/${encodeURIComponent(uuid)}`, method: "DELETE" }),
+      invalidatesTags: [{ type: "Department", id: "LIST" }],
+    }),
     getEmployee: builder.query<Employee, string>({
       query: (uuid) => `v1/admin/users/${encodeURIComponent(uuid)}`,
       transformResponse: (response: ResourceResponse<Employee>) =>
@@ -145,7 +242,7 @@ export const adminApi = createApi({
         employee: response.data,
         badgeQrPayload: response.badge_qr_payload,
       }),
-      invalidatesTags: [{ type: "Employee", id: "LIST" }],
+      invalidatesTags: [{ type: "Employee", id: "LIST" }, { type: "HrCalendar", id: "RANGE" }],
     }),
     changePassword: builder.mutation<{ message: string }, ChangePasswordInput>({
       query: (body) => ({
@@ -153,6 +250,21 @@ export const adminApi = createApi({
         method: "PATCH",
         body,
       }),
+    }),
+    updateMyProfile: builder.mutation<ResourceResponse<Employee>, FormData>({
+      query: (body) => ({ url: "v1/account/profile", method: "POST", body }),
+      invalidatesTags: [{ type: "EmployeeSkills", id: "MINE" }],
+    }),
+    getNotificationPreferences: builder.query<ResourceResponse<NotificationPreferences>, void>({
+      query: () => "v1/account/notification-preferences",
+      providesTags: [{ type: "Notification", id: "PREFERENCES" }],
+    }),
+    updateNotificationPreferences: builder.mutation<ResourceResponse<NotificationPreferences>, NotificationPreferences>({
+      query: (body) => ({ url: "v1/account/notification-preferences", method: "PUT", body }),
+      invalidatesTags: [{ type: "Notification", id: "PREFERENCES" }],
+    }),
+    resendEmailVerification: builder.mutation<{ message: string }, void>({
+      query: () => ({ url: "email/verification-notification", method: "POST" }),
     }),
     updateEmployee: builder.mutation<
       Employee,
@@ -168,6 +280,8 @@ export const adminApi = createApi({
       invalidatesTags: (_result, _error, { uuid }) => [
         { type: "Employee", id: uuid },
         { type: "Employee", id: "LIST" },
+        { type: "Employee", id: "HR-LIST" },
+        { type: "HrCalendar", id: "RANGE" },
       ],
     }),
     deactivateEmployee: builder.mutation<
@@ -194,6 +308,19 @@ export const adminApi = createApi({
       invalidatesTags: (_result, _error, uuid) => [
         { type: "Employee", id: uuid },
         { type: "Employee", id: "LIST" },
+      ],
+    }),
+    setEmployeeRole: builder.mutation<Employee, { uuid: string; role: "employee" | "hr"; department_id: string }>({
+      query: ({ uuid, ...body }) => ({
+        url: `v1/admin/users/${encodeURIComponent(uuid)}/role`,
+        method: "PATCH",
+        body,
+      }),
+      transformResponse: (response: ResourceResponse<Employee>) => response.data,
+      invalidatesTags: (_result, _error, { uuid }) => [
+        { type: "Employee", id: uuid },
+        { type: "Employee", id: "LIST" },
+        { type: "Employee", id: "HR-LIST" },
       ],
     }),
     issueEmployeeBadge: builder.mutation<IssuedCredential, string>({
@@ -308,6 +435,64 @@ export const adminApi = createApi({
       query: ({ page, ...filters }) => ({ url: "v1/admin/work-schedule-plans", params: { page, ...filters } }),
       providesTags: [{ type: "WorkSchedule", id: "LIST" }],
     }),
+    getScheduleTemplates: builder.query<PaginatedResponse<WorkScheduleTemplate>, { page: number; search?: string; status?: "active" | "inactive" }>({
+      query: ({ page, ...filters }) => ({ url: "v1/admin/schedule-templates", params: { page, ...filters } }),
+      providesTags: [{ type: "ScheduleTemplate", id: "LIST" }],
+    }),
+    createScheduleTemplate: builder.mutation<WorkScheduleTemplate, WorkScheduleTemplateInput>({
+      query: (body) => ({ url: "v1/admin/schedule-templates", method: "POST", body }),
+      transformResponse: (response: ResourceResponse<WorkScheduleTemplate>) => response.data,
+      invalidatesTags: [{ type: "ScheduleTemplate", id: "LIST" }],
+    }),
+    updateScheduleTemplate: builder.mutation<WorkScheduleTemplate, { uuid: string; changes: Partial<WorkScheduleTemplateInput> }>({
+      query: ({ uuid, changes }) => ({ url: `v1/admin/schedule-templates/${encodeURIComponent(uuid)}`, method: "PATCH", body: changes }),
+      transformResponse: (response: ResourceResponse<WorkScheduleTemplate>) => response.data,
+      invalidatesTags: [{ type: "ScheduleTemplate", id: "LIST" }],
+    }),
+    deleteScheduleTemplate: builder.mutation<void, string>({
+      query: (uuid) => ({ url: `v1/admin/schedule-templates/${encodeURIComponent(uuid)}`, method: "DELETE" }),
+      invalidatesTags: [{ type: "ScheduleTemplate", id: "LIST" }],
+    }),
+    applyScheduleTemplate: builder.mutation<{ message: string }, { uuid: string; employee_id?: string; department_id?: string }>({
+      query: ({ uuid, ...body }) => ({ url: `v1/admin/schedule-templates/${encodeURIComponent(uuid)}/apply`, method: "POST", body }),
+      invalidatesTags: [{ type: "WorkSchedule", id: "LIST" }, { type: "ScheduleTemplate", id: "LIST" }],
+    }),
+    getPayrollEstimate: builder.query<ResourceResponse<PayrollEstimate>, { month: string; department_id?: string }>({
+      query: (params) => ({ url: "v1/admin/payroll/estimate", params }),
+      providesTags: [{ type: "Payroll", id: "ESTIMATE" }],
+    }),
+    getEmployeeCompensation: builder.query<ResourceResponse<Array<{ uuid: string; monthly_amount: string; currency: string; effective_from: string; effective_until: string | null }>>, string>({
+      query: (uuid) => `v1/admin/users/${encodeURIComponent(uuid)}/compensation`,
+      providesTags: (_result, _error, uuid) => [{ type: "Payroll", id: uuid }],
+    }),
+    getPayrollPayments: builder.query<PaginatedResponse<PayrollPayment>, PayrollPaymentFilters>({
+      query: ({ month, ...filters }) => ({ url: "v1/admin/payroll/payments", params: { month, ...filters } }),
+      providesTags: [{ type: "PayrollPayment", id: "LIST" }],
+    }),
+    generatePayrollPayments: builder.mutation<ResourceResponse<PayrollPaymentRunResult>, PayrollPaymentRunInput>({
+      query: (body) => ({ url: "v1/admin/payroll/payments/generate", method: "POST", body }),
+      invalidatesTags: [{ type: "PayrollPayment", id: "LIST" }],
+    }),
+    delayPayrollPayment: builder.mutation<ResourceResponse<PayrollPayment>, PayrollDelayInput>({
+      query: ({ uuid, ...body }) => ({ url: `v1/admin/payroll/payments/${encodeURIComponent(uuid)}/delay`, method: "PATCH", body }),
+      invalidatesTags: [{ type: "PayrollPayment", id: "LIST" }, { type: "Notification", id: "LIST" }],
+    }),
+    approvePayrollPayment: builder.mutation<ResourceResponse<PayrollPayment>, string>({
+      query: (uuid) => ({ url: `v1/admin/payroll/payments/${encodeURIComponent(uuid)}/approve`, method: "PATCH" }),
+      invalidatesTags: [{ type: "PayrollPayment", id: "LIST" }, { type: "Notification", id: "LIST" }],
+    }),
+    markPayrollPaymentPaid: builder.mutation<ResourceResponse<PayrollPayment>, string>({
+      query: (uuid) => ({ url: `v1/admin/payroll/payments/${encodeURIComponent(uuid)}/paid`, method: "PATCH" }),
+      invalidatesTags: [{ type: "PayrollPayment", id: "LIST" }, { type: "Notification", id: "LIST" }],
+    }),
+    getMyPayrollPayments: builder.query<PaginatedResponse<PayrollPayment>, number>({
+      query: (page) => ({ url: "v1/employee/payroll/payments", params: { page } }),
+      providesTags: [{ type: "PayrollPayment", id: "MINE" }],
+    }),
+    setEmployeeCompensation: builder.mutation<unknown, { uuid: string; monthly_amount: number; currency: string; effective_from: string; effective_until?: string | null }>({
+      query: ({ uuid, ...body }) => ({ url: `v1/admin/users/${encodeURIComponent(uuid)}/compensation`, method: "POST", body }),
+      invalidatesTags: (_result, _error, { uuid }) => [{ type: "Payroll", id: uuid }, { type: "Payroll", id: "ESTIMATE" }],
+    }),
     updateWorkSchedulePlan: builder.mutation<
       { message: string },
       { uuid: string; changes: WorkSchedulePlanInput }
@@ -383,6 +568,10 @@ export const adminApi = createApi({
       }),
       providesTags: [{ type: "DailyTask", id: "LIST" }],
     }),
+    getDailyTasksRange: builder.query<ResourceResponse<DailyTask[]>, { from: string; to: string }>({
+      query: (params) => ({ url: "v1/daily-tasks/range", params }),
+      providesTags: [{ type: "DailyTask", id: "LIST" }],
+    }),
     createDailyTask: builder.mutation<DailyTask, DailyTaskInput>({
       query: (body) => ({
         url: "v1/daily-tasks",
@@ -426,6 +615,17 @@ export const adminApi = createApi({
       query: () => "v1/employee/assigned-tasks",
       providesTags: [{ type: "AssignedTask", id: "MINE" }],
     }),
+    getMySkills: builder.query<ResourceResponse<string[]>, void>({
+      query: () => "v1/employee/skills",
+      providesTags: [{ type: "EmployeeSkills", id: "MINE" }],
+    }),
+    updateMySkills: builder.mutation<ResourceResponse<string[]>, string[]>({
+      query: (skills) => ({ url: "v1/employee/skills", method: "PUT", body: { skills } }),
+      invalidatesTags: [{ type: "EmployeeSkills", id: "MINE" }],
+    }),
+    getMissionSuggestions: builder.mutation<ResourceResponse<MissionSuggestion[]>, { skills: string[]; date?: string }>({
+      query: (body) => ({ url: "v1/admin/mission-suggestions", method: "POST", body }),
+    }),
     updateAssignedTask: builder.mutation<AssignedTask, { uuid: string; completed: boolean }>({
       query: ({ uuid, completed }) => ({ url: `v1/employee/assigned-tasks/${encodeURIComponent(uuid)}`, method: "PATCH", body: { completed } }),
       transformResponse: (response: ResourceResponse<AssignedTask>) => response.data,
@@ -464,6 +664,7 @@ export const adminApi = createApi({
         { type: "LeaveRequest", id: "MINE" },
         { type: "LeaveRequest", id: "LIST" },
         { type: "Notification", id: "LIST" },
+        { type: "HrCalendar", id: "RANGE" },
       ],
     }),
     getAdminLeaveRequests: builder.query<
@@ -492,6 +693,7 @@ export const adminApi = createApi({
         { type: "LeaveRequest", id: "MINE" },
         { type: "Notification", id: "LIST" },
         { type: "Report", id: "LIST" },
+        { type: "HrCalendar", id: "RANGE" },
       ],
     }),
     getAttendanceReportFilters: builder.query<
@@ -551,12 +753,28 @@ export const adminApi = createApi({
 });
 
 export const {
+  useGetDepartmentsQuery,
+  useCreateDepartmentMutation,
+  useUpdateDepartmentMutation,
+  useDeleteDepartmentMutation,
   useGetEmployeesQuery,
+  useGetHrUsersQuery,
+  useGetHrAuditLogsQuery,
+  useGetHrCalendarQuery,
+  useGetEmployeeLifecycleTasksQuery,
+  useGetMyEmployeeHrRequestsQuery,
+  useCreateEmployeeHrRequestMutation,
+  useGetAdminEmployeeHrRequestsQuery,
+  useReviewEmployeeHrRequestMutation,
+  useCreateEmployeeLifecycleTaskMutation,
+  useUpdateEmployeeLifecycleTaskMutation,
+  useDeleteEmployeeLifecycleTaskMutation,
   useGetEmployeeQuery,
   useCreateEmployeeMutation,
   useUpdateEmployeeMutation,
   useDeactivateEmployeeMutation,
   useActivateEmployeeMutation,
+  useSetEmployeeRoleMutation,
   useIssueEmployeeBadgeMutation,
   useRevokeEmployeeBadgeMutation,
   useGetWorkSitesQuery,
@@ -568,6 +786,20 @@ export const {
   useGetWorkSchedulesQuery,
   useGetWorkSchedulePlansQuery,
   useUpdateWorkSchedulePlanMutation,
+  useGetScheduleTemplatesQuery,
+  useCreateScheduleTemplateMutation,
+  useUpdateScheduleTemplateMutation,
+  useDeleteScheduleTemplateMutation,
+  useApplyScheduleTemplateMutation,
+  useGetPayrollEstimateQuery,
+  useGetPayrollPaymentsQuery,
+  useGeneratePayrollPaymentsMutation,
+  useDelayPayrollPaymentMutation,
+  useApprovePayrollPaymentMutation,
+  useMarkPayrollPaymentPaidMutation,
+  useGetMyPayrollPaymentsQuery,
+  useGetEmployeeCompensationQuery,
+  useSetEmployeeCompensationMutation,
   useGetMyWorkSchedulesQuery,
   useCreateWorkScheduleMutation,
   useUpdateWorkScheduleMutation,
@@ -575,12 +807,16 @@ export const {
   useGetAdminAttendancesQuery,
   useGetMyAttendancesQuery,
   useGetDailyTasksQuery,
+  useGetDailyTasksRangeQuery,
   useCreateDailyTaskMutation,
   useUpdateDailyTaskMutation,
   useDeleteDailyTaskMutation,
   useGetAdminAssignedTasksQuery,
   useAssignEmployeeTaskMutation,
   useGetMyAssignedTasksQuery,
+  useGetMySkillsQuery,
+  useUpdateMySkillsMutation,
+  useGetMissionSuggestionsMutation,
   useUpdateAssignedTaskMutation,
   useSendEmployeeMessageMutation,
   useGetMyEmployeeMessagesQuery,
@@ -594,4 +830,8 @@ export const {
   useGetNotificationsQuery,
   useMarkNotificationReadMutation,
   useChangePasswordMutation,
+  useUpdateMyProfileMutation,
+  useGetNotificationPreferencesQuery,
+  useUpdateNotificationPreferencesMutation,
+  useResendEmailVerificationMutation,
 } = adminApi;

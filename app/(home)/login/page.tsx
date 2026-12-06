@@ -53,9 +53,9 @@ export default function LoginPage() {
     if (loginUser.fulfilled.match(result)) {
       toast.success("Connexion réussie.");
       router.replace(
-        result.payload.user.role === "admin"
-          ? "/admin/dashboard"
-          : "/employee/dashboard",
+        result.payload.user.role === "employee"
+          ? "/employee/dashboard"
+          : "/admin/dashboard",
       );
     }
   }

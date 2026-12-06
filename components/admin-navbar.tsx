@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
+import { BirthdayCelebration } from "@/components/birthday-celebration";
 
 import { useAppSelector } from "@/hooks/redux";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -15,6 +16,12 @@ const pageTitles: Record<string, string> = {
   "/admin/dashboard/employees/new": "Nouvel employé",
   "/admin/dashboard/sites": "Sites",
   "/admin/dashboard/schedules": "Horaires",
+  "/admin/dashboard/schedule-templates": "Modèles d’horaires",
+  "/admin/dashboard/departments": "Départements",
+  "/admin/dashboard/payroll": "Paie estimative",
+  "/admin/dashboard/hr-history": "Historique RH",
+  "/admin/dashboard/hr-calendar": "Calendrier RH",
+  "/admin/dashboard/hr-requests": "Demandes RH",
   "/admin/dashboard/notifications": "Notifications",
   "/admin/dashboard/leaves": "Congés et absences",
   "/admin/dashboard/reports": "Rapports",
@@ -30,6 +37,7 @@ export function AdminNavbar() {
       ? "Modifier un employé"
       : "Administration");
   const user = useAppSelector((state) => state.auth.user);
+  const isHr = user?.role === "hr";
   const displayName =
     [user?.name, user?.last_name].filter(Boolean).join(" ") ||
     "Administrateur";
@@ -44,25 +52,26 @@ export function AdminNavbar() {
 
       <div className="min-w-0">
         <p className="truncate text-xs text-muted-foreground">
-          Gestion des présences
+          {isHr ? "Espace Ressources humaines" : "Gestion des présences"}
         </p>
         <h1 className="truncate text-sm font-semibold">{pageTitle}</h1>
       </div>
 
       <nav
-        aria-label="Actions administrateur"
+        aria-label={isHr ? "Actions RH" : "Actions administrateur"}
         className="ml-auto flex items-center gap-2"
       >
-        <Link
+        <BirthdayCelebration birthDate={user?.birth_date} />
+        {!isHr && <Link
           href="/admin/dashboard/notifications"
           aria-label="Consulter les notifications"
           className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Bell className="size-4" aria-hidden="true" />
-        </Link>
+        </Link>}
         <Link
           href="/admin/dashboard/profile"
-          aria-label="Consulter le profil administrateur"
+          aria-label={isHr ? "Consulter le profil RH" : "Consulter le profil administrateur"}
           className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Avatar className="bg-primary text-primary-foreground">

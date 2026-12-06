@@ -184,3 +184,168 @@
     display: none !important;
   }
 }
+
+.birthday-nav-button {
+  animation: birthday-button-glow 2s ease-in-out infinite;
+}
+
+.birthday-overlay {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 1rem;
+  background: rgb(15 23 42 / 58%);
+  backdrop-filter: blur(5px);
+}
+
+.birthday-dialog {
+  position: relative;
+  width: min(42rem, 100%);
+  min-height: min(32rem, 80svh);
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 65%);
+  border-radius: 1.5rem;
+  background: linear-gradient(145deg, #fff7ed 0%, #fdf2f8 48%, #eff6ff 100%);
+  box-shadow: 0 24px 80px rgb(15 23 42 / 32%);
+  animation: birthday-dialog-in 350ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.birthday-close {
+  position: absolute;
+  z-index: 3;
+  top: .75rem;
+  right: .75rem;
+}
+
+.birthday-message {
+  position: relative;
+  z-index: 2;
+  padding: 3.5rem 1.5rem 1rem;
+  text-align: center;
+}
+
+.birthday-message h2 {
+  margin-top: .5rem;
+  color: #9d174d;
+  font-size: clamp(1.8rem, 6vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -.04em;
+}
+
+.birthday-message p {
+  margin: .5rem auto 0;
+  max-width: 28rem;
+  color: #475569;
+  font-size: .95rem;
+}
+
+.birthday-sparkles {
+  display: inline-grid;
+  color: #db2777;
+  animation: birthday-sparkle 1.8s ease-in-out infinite;
+}
+
+.birthday-balloons {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.birthday-balloon {
+  position: absolute;
+  z-index: 1;
+  bottom: -6rem;
+  left: var(--balloon-x);
+  display: grid;
+  width: 3.5rem;
+  height: 5.5rem;
+  justify-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: birthday-float var(--balloon-duration) ease-in var(--balloon-delay) both;
+}
+
+.birthday-balloon-body {
+  position: absolute;
+  top: 0;
+  width: 3.35rem;
+  height: 4.15rem;
+  border: 1px solid rgb(255 255 255 / 60%);
+  border-radius: 52% 48% 48% 52% / 46% 48% 52% 54%;
+  background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / 90%), transparent 23%), var(--balloon-color);
+  box-shadow: inset -8px -8px 12px rgb(15 23 42 / 12%), 0 7px 14px rgb(15 23 42 / 12%);
+}
+
+.birthday-balloon-knot {
+  position: absolute;
+  top: 4rem;
+  width: 0;
+  height: 0;
+  border-top: 9px solid var(--balloon-color);
+  border-right: 6px solid transparent;
+  border-left: 6px solid transparent;
+}
+
+.birthday-balloon-string {
+  position: absolute;
+  top: 4.45rem;
+  width: 1px;
+  height: 1.2rem;
+  background: rgb(71 85 105 / 60%);
+}
+
+.birthday-balloon.is-popped {
+  bottom: auto;
+  top: 48%;
+  width: 3.5rem;
+  height: 3.5rem;
+  animation: birthday-pop 450ms ease-out both;
+}
+
+.birthday-pop-spark {
+  color: var(--balloon-color);
+  font-size: 2.5rem;
+  text-shadow: 0 0 18px var(--balloon-color);
+}
+
+@keyframes birthday-float {
+  0% { transform: translate3d(0, 0, 0) rotate(-7deg); }
+  25% { transform: translate3d(14px, -30vh, 0) rotate(7deg); }
+  55% { transform: translate3d(-12px, -65vh, 0) rotate(-5deg); }
+  100% { transform: translate3d(10px, -115vh, 0) rotate(6deg); }
+}
+
+@keyframes birthday-pop {
+  0% { opacity: 1; transform: scale(.25) rotate(-20deg); }
+  55% { opacity: 1; transform: scale(1.45) rotate(14deg); }
+  100% { opacity: 0; transform: scale(2.1) rotate(0); }
+}
+
+@keyframes birthday-sparkle {
+  50% { transform: rotate(15deg) scale(1.25); }
+}
+
+@keyframes birthday-dialog-in {
+  from { opacity: 0; transform: translateY(12px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes birthday-button-glow {
+  50% { box-shadow: 0 0 0 4px rgb(236 72 153 / 10%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .birthday-nav-button,
+  .birthday-sparkles,
+  .birthday-balloon,
+  .birthday-dialog {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

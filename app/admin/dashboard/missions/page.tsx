@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ClipboardCheck, Mail, Send } from "lucide-react";
+import { ClipboardCheck, Mail, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import {
   useGetAdminAssignedTasksQuery,
   useGetEmployeesQuery,
   useSendEmployeeMessageMutation,
+  useGetMissionSuggestionsMutation,
 } from "@/services/admin-api";
 
 function formatDueDate(value: string | null) {
@@ -56,6 +57,8 @@ export default function AdminMissionsPage() {
     useAssignEmployeeTaskMutation();
   const [sendMessage, { isLoading: isSending }] =
     useSendEmployeeMessageMutation();
+  const [getSuggestions, { data: suggestionsResponse, isLoading: isSuggesting }] =
+    useGetMissionSuggestionsMutation();
   const employees =
     employeePage?.data.filter(
       (employee) => employee.role === "employee" && employee.is_active,
@@ -64,6 +67,7 @@ export default function AdminMissionsPage() {
   const [taskTitle, setTaskTitle] = useState("");
   const [taskDescription, setTaskDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [requiredSkills, setRequiredSkills] = useState("");
   const [messageEmployee, setMessageEmployee] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -187,6 +191,29 @@ export default function AdminMissionsPage() {
                     onChange={(event) => setDueDate(event.target.value)}
                   />
                 </label>
+                <div className="space-y-2">
+                  <label htmlFor="mission-skills" className="block text-sm font-medium">Compétences utiles à la mission</label>
+                  <textarea id="mission-skills" value={requiredSkills} onChange={(event) => setRequiredSkills(event.target.value)} maxLength={1200} rows={2} placeholder="Ex. Laravel, support réseau, gestion de projet" className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal" />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">Les profils sont classés selon ces compétences et leur charge de missions.</p>
+                    <Button type="button" variant="outline" disabled={isSuggesting} className="cursor-pointer" onClick={() => {
+                      const skills = [...new Set(requiredSkills.split(/[,;\n]+/).map((skill) => skill.trim()).filter(Boolean))];
+                      void getSuggestions({ skills, ...(dueDate ? { date: dueDate } : {}) }).unwrap().catch((error) => toast.error(getQueryErrorMessage(error, "Impossible de charger les suggestions.")));
+                    }}><Sparkles />{isSuggesting ? "Analyse…" : "Suggérer des profils"}</Button>
+                  </div>
+                  {suggestionsResponse?.data.length ? (
+                    <ul className="space-y-2 rounded-lg border p-2" aria-label="Employés suggérés">
+                      {suggestionsResponse.data.slice(0, 5).map((suggestion) => (
+                        <li key={suggestion.uuid}>
+                          <button type="button" disabled={suggestion.on_leave} onClick={() => setTaskEmployee(suggestion.uuid)} className={`w-full cursor-pointer rounded-md border p-3 text-left text-sm hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 ${taskEmployee === suggestion.uuid ? "border-primary bg-primary/5" : ""}`}>
+                            <span className="flex flex-wrap items-center justify-between gap-2 font-medium"><span>{suggestion.name} {suggestion.last_name}{suggestion.on_leave ? " · En congé à cette date" : ""}</span><span>{suggestion.match_score}% de correspondance · {suggestion.open_missions_count} mission(s) en cours</span></span>
+                            <span className="mt-1 block text-xs text-muted-foreground">{suggestion.matching_skills.length ? `Compétences communes : ${suggestion.matching_skills.join(", ")}` : "Aucune compétence commune déclarée"}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : suggestionsResponse ? <p className="text-sm text-muted-foreground">Aucun employé actif à suggérer.</p> : null}
+                </div>
                 <Button
                   type="submit"
                   disabled={isAssigning || !employees.length || !taskEmployee}

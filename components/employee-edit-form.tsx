@@ -20,8 +20,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getQueryErrorMessage } from "@/lib/query-error";
+import { EmployeeLifecycleChecklist } from "@/components/employee-lifecycle-checklist";
 import { employeeEditSchema, type EmployeeEditFormValues } from "@/schemas/employee.schema";
 import {
+  useGetDepartmentsQuery,
   useGetEmployeeQuery,
   useUpdateEmployeeMutation,
 } from "@/services/admin-api";
@@ -33,6 +35,8 @@ function EmployeeEditFields({ employee }: { employee: Employee }) {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [updateEmployee, { isLoading }] = useUpdateEmployeeMutation();
+  const { data: departmentPage, isLoading: isLoadingDepartments } = useGetDepartmentsQuery({ page: 1 });
+  const selectableDepartments = departmentPage?.data.filter((department) => department.is_active || department.uuid === employee.department_id) ?? [];
   const {
     register,
     handleSubmit,
@@ -42,10 +46,13 @@ function EmployeeEditFields({ employee }: { employee: Employee }) {
     defaultValues: {
       name: employee.name,
       last_name: employee.last_name,
+      job_title: employee.job_title ?? "",
+      hired_at: employee.hired_at ?? "",
       email: employee.email,
       phone: employee.phone ?? "",
       address: employee.address ?? "",
       birth_date: employee.birth_date ?? "",
+      department_id: employee.department_id ?? "",
     },
     mode: "onBlur",
   });
@@ -187,6 +194,11 @@ function EmployeeEditFields({ employee }: { employee: Employee }) {
               </div>
             </div>
 
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2"><label htmlFor="employee-job-title" className="text-sm font-medium">Poste occupé</label><Input id="employee-job-title" placeholder="Ex. Développeur logiciel" className="h-11" aria-invalid={Boolean(errors.job_title)} disabled={isLoading} {...register("job_title")} />{errors.job_title && <p role="alert" className="text-sm text-destructive">{errors.job_title.message}</p>}</div>
+              <div className="space-y-2"><label htmlFor="employee-hired-at" className="text-sm font-medium">Date d’embauche</label><Input id="employee-hired-at" type="date" className="h-11" aria-invalid={Boolean(errors.hired_at)} disabled={isLoading} {...register("hired_at")} />{errors.hired_at && <p role="alert" className="text-sm text-destructive">{errors.hired_at.message}</p>}</div>
+            </div>
+
             <div className="space-y-2">
               <label htmlFor="employee-email" className="text-sm font-medium">
                 Adresse e-mail professionnelle{" "}
@@ -253,6 +265,14 @@ function EmployeeEditFields({ employee }: { employee: Employee }) {
               {errors.address && <p id="employee-address-error" role="alert" className="text-sm text-destructive">{errors.address.message}</p>}
             </div>
 
+            <div className="space-y-2">
+              <label htmlFor="employee-department" className="text-sm font-medium">Département</label>
+              <select id="employee-department" disabled={isLoading || isLoadingDepartments} className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm" {...register("department_id")}>
+                <option value="">Aucun département</option>
+                {selectableDepartments.map((department) => <option key={department.uuid} value={department.uuid}>{department.name}{department.is_active ? "" : " (inactif)"}</option>)}
+              </select>
+            </div>
+
             {submitError && (
               <Alert variant="destructive">
                 <AlertTitle>Modifications non enregistrées</AlertTitle>
@@ -311,6 +331,7 @@ function EmployeeEditFields({ employee }: { employee: Employee }) {
           </CardContent>
         </Card>
       </form>
+      <EmployeeLifecycleChecklist employeeUuid={employee.uuid} />
     </div>
   );
 }

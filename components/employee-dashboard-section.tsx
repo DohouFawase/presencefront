@@ -21,7 +21,10 @@ import {
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { EmployeeSkillsCard } from "@/components/employee-skills-card";
+import { EmployeeProfileForm } from "@/components/employee-profile-form";
+import { NotificationPreferencesCard } from "@/components/notification-preferences-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -558,9 +561,11 @@ export function EmployeeDashboardSection({
         )}
 
         {section === "profile" && (
+          <>
           <Card id="employee-profile" className="scroll-mt-20">
             <CardHeader className="flex flex-row items-center gap-4 space-y-0">
               <Avatar size="lg" className="bg-primary text-primary-foreground">
+                <AvatarImage src={user?.photo_url ?? undefined} alt={displayName} />
                 <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
                   {initials}
                 </AvatarFallback>
@@ -568,9 +573,21 @@ export function EmployeeDashboardSection({
               <div className="min-w-0">
                 <CardTitle>{displayName}</CardTitle>
                 <CardDescription>{user?.email}</CardDescription>
+                <p className="mt-1 text-sm text-muted-foreground">{user?.job_title || "Poste non renseigné"}{user?.department?.name ? ` · ${user.department.name}` : ""}</p>
+                {user?.hired_at && <p className="mt-1 text-xs text-muted-foreground">Employé depuis le {formatDueDate(user.hired_at)}</p>}
               </div>
             </CardHeader>
           </Card>
+          <Card className="mt-4">
+            <CardHeader>
+              <CardTitle>Informations personnelles</CardTitle>
+              <CardDescription>Gardez vos coordonnées à jour. Votre adresse e-mail et les informations professionnelles sont gérées par l’administration.</CardDescription>
+            </CardHeader>
+            <CardContent><EmployeeProfileForm /></CardContent>
+          </Card>
+          <EmployeeSkillsCard />
+          <NotificationPreferencesCard />
+          </>
         )}
 
         {section === "tasks" && (

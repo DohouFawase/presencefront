@@ -4,12 +4,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
+  CalendarRange,
+  Bell,
   ChevronUp,
   ClipboardCheck,
   Clock3,
   ListTodo,
   LogOut,
   Mail,
+  Banknote,
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -45,7 +48,11 @@ import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 const sections = [
   { href: "/employee/dashboard", label: "Accueil", icon: ClipboardCheck },
   { href: "/employee/dashboard/tasks", label: "Ma journée", icon: ListTodo },
+  { href: "/employee/dashboard/agenda", label: "Mon agenda", icon: CalendarRange },
   { href: "/employee/dashboard/messages", label: "Messages privés", icon: Mail },
+  { href: "/employee/dashboard/notifications", label: "Notifications", icon: Bell },
+  { href: "/employee/dashboard/payroll", label: "Ma paie", icon: Banknote },
+  { href: "/employee/dashboard/hr-requests", label: "Mes demandes RH", icon: UserRound },
   { href: "/employee/dashboard/attendance", label: "Mes pointages", icon: Clock3 },
   { href: "/employee/dashboard/leaves", label: "Congés et absences", icon: CalendarDays },
   { href: "/employee/dashboard/profile", label: "Mon compte", icon: UserRound },

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
+  Building2,
+  Calculator,
   CalendarDays,
   FileBarChart,
   ChevronUp,
@@ -15,6 +17,8 @@ import {
   Umbrella,
   UserRound,
   UsersRound,
+  ScrollText,
+  CalendarRange,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -74,6 +78,36 @@ const routeDetails = {
     href: "/admin/dashboard/schedules",
     icon: CalendarDays,
   },
+  departments: {
+    label: "Départements",
+    href: "/admin/dashboard/departments",
+    icon: Building2,
+  },
+  scheduleTemplates: {
+    label: "Modèles d’horaires",
+    href: "/admin/dashboard/schedule-templates",
+    icon: CalendarDays,
+  },
+  payroll: {
+    label: "Paie estimative",
+    href: "/admin/dashboard/payroll",
+    icon: Calculator,
+  },
+  hrHistory: {
+    label: "Historique RH",
+    href: "/admin/dashboard/hr-history",
+    icon: ScrollText,
+  },
+  hrCalendar: {
+    label: "Calendrier RH",
+    href: "/admin/dashboard/hr-calendar",
+    icon: CalendarRange,
+  },
+  hrRequests: {
+    label: "Demandes RH",
+    href: "/admin/dashboard/hr-requests",
+    icon: UsersRound,
+  },
   notifications: {
     label: "Notifications",
     href: "/admin/dashboard/notifications",
@@ -104,6 +138,8 @@ export function AdminSidebar() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user, status } = useAppSelector((state) => state.auth);
+  const isHr = user?.role === "hr";
+  const hrRoutes: SidebarRouteId[] = ["dashboard", "employees", "departments", "schedules", "scheduleTemplates", "payroll", "leaves", "hrRequests", "hrHistory", "hrCalendar"];
   const displayName =
     [user?.name, user?.last_name].filter(Boolean).join(" ") ||
     "Administrateur";
@@ -136,7 +172,7 @@ export function AdminSidebar() {
           <span className="min-w-0 group-data-[collapsible=icon]:hidden">
             <span className="block truncate text-sm font-semibold">Présence</span>
             <span className="block truncate text-xs text-muted-foreground">
-              Administration
+              {isHr ? "Ressources humaines" : "Administration"}
             </span>
           </span>
         </Link>
@@ -152,7 +188,7 @@ export function AdminSidebar() {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="gap-1">
-                {group.routeIds.map((routeId) => {
+                {group.routeIds.filter((routeId) => !isHr || hrRoutes.includes(routeId)).map((routeId) => {
                   const route = routeDetails[routeId];
                   const Icon = route.icon;
                   const isActive =
@@ -182,7 +218,7 @@ export function AdminSidebar() {
       <SidebarFooter className="p-3">
         <DropdownMenu>
           <DropdownMenuTrigger
-            aria-label="Ouvrir le menu du compte administrateur"
+            aria-label={isHr ? "Ouvrir le menu du compte RH" : "Ouvrir le menu du compte administrateur"}
             className="flex w-full items-center gap-3 rounded-lg p-2 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center"
           >
             <Avatar className="bg-sidebar-primary text-sidebar-primary-foreground">
@@ -195,7 +231,7 @@ export function AdminSidebar() {
                 {displayName}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
-                {user?.email ?? "Compte admin"}
+                {user?.email ?? (isHr ? "Compte RH" : "Compte admin")}
               </span>
             </span>
             <ChevronUp

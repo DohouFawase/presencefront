@@ -1,14 +1,18 @@
-export type AuthUserRole = "admin" | "employee";
+export type AuthUserRole = "admin" | "hr" | "employee";
 
 export interface AuthUser {
   uuid: string;
   name: string;
   last_name: string;
+  job_title?: string | null;
+  hired_at?: string | null;
   email: string;
   phone?: string | null;
   address?: string | null;
   birth_date?: string | null;
   photo_url?: string | null;
+  department_id?: string | null;
+  department?: { uuid: string; name: string } | null;
   role: AuthUserRole;
   is_active: boolean;
   email_verified_at: string | null;

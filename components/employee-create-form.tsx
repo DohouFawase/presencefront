@@ -24,11 +24,13 @@ import { getQueryErrorMessage } from "@/lib/query-error";
 import { employeeSchema, type EmployeeFormValues } from "@/schemas/employee.schema";
 import {
   useCreateEmployeeMutation,
+  useGetDepartmentsQuery,
   useGetWorkSitesQuery,
 } from "@/services/admin-api";
 import type { Employee } from "@/types/admin";
 
 export function EmployeeCreateForm() {
+  const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
   const [createdEmployee, setCreatedEmployee] = useState<Employee | null>(null);
   const [badgeQrPayload, setBadgeQrPayload] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -41,6 +43,7 @@ export function EmployeeCreateForm() {
     error: workSitesError,
   } = useGetWorkSitesQuery(1);
   const activeSites = workSitePage?.data.filter((site) => site.is_active) ?? [];
+  const { data: departmentPage, isLoading: isLoadingDepartments } = useGetDepartmentsQuery({ page: 1, status: "active" });
   const {
     register,
     setValue,
@@ -52,12 +55,15 @@ export function EmployeeCreateForm() {
     defaultValues: {
       name: "",
       last_name: "",
+      job_title: "",
+      hired_at: localToday,
       email: "",
       phone: "",
       address: "",
       birth_date: "",
       workdays: [1, 2, 3, 4, 5],
       work_site_id: "",
+      department_id: "",
     },
     mode: "onBlur",
   });
@@ -254,6 +260,11 @@ export function EmployeeCreateForm() {
               </div>
             </div>
 
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2"><label htmlFor="employee-job-title" className="text-sm font-medium">Poste occupé <span className="text-destructive">*</span></label><Input id="employee-job-title" placeholder="Ex. Développeur logiciel" className="h-11" aria-invalid={Boolean(errors.job_title)} disabled={isLoading} {...register("job_title")} />{errors.job_title && <p role="alert" className="text-sm text-destructive">{errors.job_title.message}</p>}</div>
+              <div className="space-y-2"><label htmlFor="employee-hired-at" className="text-sm font-medium">Date d’embauche <span className="text-destructive">*</span></label><Input id="employee-hired-at" type="date" className="h-11" aria-invalid={Boolean(errors.hired_at)} disabled={isLoading} {...register("hired_at")} />{errors.hired_at && <p role="alert" className="text-sm text-destructive">{errors.hired_at.message}</p>}</div>
+            </div>
+
             <div className="space-y-2">
               <label htmlFor="employee-email" className="text-sm font-medium">
                 Adresse e-mail professionnelle{" "}
@@ -409,6 +420,14 @@ export function EmployeeCreateForm() {
                   appliqué aux jours cochés ci-dessus.
                 </p>
               )}
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="employee-department" className="text-sm font-medium">Département</label>
+              <select id="employee-department" disabled={isLoading || isLoadingDepartments} className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm" {...register("department_id")}>
+                <option value="">Aucun département</option>
+                {departmentPage?.data.map((department) => <option key={department.uuid} value={department.uuid}>{department.name}</option>)}
+              </select>
             </div>
 
             {submitError && (
